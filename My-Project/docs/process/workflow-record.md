@@ -144,3 +144,49 @@ Codex 说明：全程固定 `claude-opus-5-5` / xhigh；只向 Claude 发过前�
   - 本机纯 fsync 基准正常（50 × 512 KB 共 0.17 s），剖析时前台有其他桌面程序占用 CPU；
   - 因此判断耗时变化主要来自运行环境，但**没有完全证实**；
   - 不论哪种情况，都仍在 300 s 的实验阈值之内。
+
+## 9. 界面换皮：change `polish-admin-console-style`（2026-11-19）
+
+- 来源：用户在 `/opsx:explore`（“我想让界面更好看一点”）后选择 A 档“只换皮”，随后 `/opsx:propose` 建立本 change（`skip_specs: true`，没有改变 R20 的可观察行为），`/opsx:apply` 逐条实现。
+- 实现：
+  - 新增 `src/pacs_server/gui/style.qss`；
+  - `gui/app.py` 新增 `apply_theme()`、`_button()`（主次按钮靠 `role` 属性区分，文字与信号不变）；
+  - 表格开启斑马纹、中间省略、tooltip，UID 列与“对象”列限宽；
+  - 色值统一，状态页键值区紧凑排布。
+- 实施中目视核对截图发现并修复两个问题：①全局背景规则让复选框的勾选框不可见 → 补上 `QCheckBox::indicator` 样式；②告警页 / 审计页的“对象”列装的是实例 UID，但表头不含“UID”，没被限宽，把“结果”“详情”挤出可视区域 → 限宽规则覆盖“对象”列。
+- 验证：
+  - Qt 解析样式表时无告警，wheel 中包含 style.qss；
+  - 新增 TC-UI-THEME-1，TC-R20-P1 / N1 / N2 原有断言不变；
+  - 全套 **92 passed**；
+  - 六张截图重拍并逐张目视核对。
+- 未执行：真实窗口（非离屏）外观的真人目视确认（H），需用户运行 `scripts\start-gui.ps1` 查看。
+
+## 10. 告警级别彩色徽章：change `add-console-severity-badges`（2026-11-19）
+
+- 来源：用户在 `/opsx:propose` 中提出“彩色级别也想做，要 fancy 一点”。本 change 新增 R22–R24（`admin-console` 的 spec delta），需求定义文档升到 v1.2。
+- 实现：
+  - 新增 `gui/badges.py`：一处配色表、取值映射、WCAG 对比度函数、`BadgeDelegate`（圆角胶囊 + 圆点 + 文字，第 0 列行首色条）；
+  - `gui/app.py`：`_fill` 写入徽章数据；告警页加计数胶囊与单选筛选、空状态，标签页加计数徽标；核查类别、审计结果、白名单启停改为徽章；
+  - `style.qss` 加胶囊样式。
+- 实施中目视发现并修复：①标签页徽标被 Qt 默认的 16 px 图标尺寸压缩 → 设置 `iconSize(28×18)`；②第 0 列文字压在行首色条上 → 有色条的单元格自绘背景后再右移绘制文字。告警行的整行底色（polish 任务 2.3 设定）按本 change 的 design 改为色条，未使用的常量已删除。
+- 验证：
+  - 新增 TC-R22-P1 / N1、TC-R23-P1 / N1、TC-R24-P1 / N1（数据层 + 截图像素抽样，容差 ±12），以及 TC-U-BADGE-1..3（五种配色对比度为 5.59–7.24:1，均 ≥ 4.5）；
+  - TC-DOC-4 扩展为纳入全部未归档 change 的 spec 场景、R1–R24；
+  - 全套 **101 passed**；
+  - 截图重拍并逐张目视核对，新增 `07-告警-仅高级别.png`。
+- 未执行：真实窗口外观的真人目视确认（H）。
+
+## 11. 归档与规格库合并（2026-11-19）
+
+- 来源：用户 `/opsx:archive`：“把这次的规格合并进正式规格库 openspec/specs/，作为下一次修改的基线”。
+- 按 archive 流程检查：三个 change 的 artifacts 都已完成（polish 的 specs 按 `skip_specs` 跳过），任务 32/32、12/12、10/10；所有 delta 都只有 ADDED，没有阻塞同步的情况。
+- 同步：
+  - `add-pacs-image-server` 新建 7 份主规格（R1–R21）；
+  - `add-console-severity-badges` 向 admin-console 追加 R22–R24，保留原有 Purpose；
+  - 共 24 条需求、80 个场景；
+  - `openspec validate --specs --strict` 7/7 通过。
+- 归档：移动到 `openspec/changes/archive/2026-11-19-{add-pacs-image-server, add-console-severity-badges, polish-admin-console-style}`。
+- 连带修改：
+  - TC-DOC-4 改为以 `openspec/specs/`（加进行中的 change）为来源；
+  - README、需求定义文档、交付说明等文档中的路径改为指向规格库或归档目录；
+  - 历史讨论记录与日志不改写。

@@ -4,68 +4,75 @@ cachedir: .pytest_cache
 rootdir: C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project
 configfile: pyproject.toml
 testpaths: tests
-collecting ... collected 91 items
+collecting ... collected 101 items
 
-tests/test_alert_audit.py::test_r17_p1_normal_flow_zero_alerts PASSED    [  1%]
-tests/test_alert_audit.py::test_r17_n1_alert_aggregation_and_ack PASSED  [  2%]
-tests/test_alert_audit.py::test_r18_p1_audit_entries_and_chain_ok PASSED [  3%]
-tests/test_alert_audit.py::test_r18_n1_middle_entry_modified PASSED      [  4%]
-tests/test_alert_audit.py::test_r18_n2_tail_truncated PASSED             [  5%]
-tests/test_alert_audit.py::test_r18_n3_external_head_detects_double_truncation PASSED [  6%]
-tests/test_concurrency.py::test_cc1_concurrent_ingest_and_retrieve PASSED [  7%]
-tests/test_concurrency.py::test_cc3_association_limit PASSED             [  8%]
-tests/test_concurrency.py::test_cc4_same_uid_race PASSED                 [  9%]
-tests/test_conformance.py::test_r21_n1_storage_commitment_rejected PASSED [ 10%]
-tests/test_conformance.py::test_r21_n2_unsupported_transfer_syntax_rejected PASSED [ 12%]
-tests/test_conformance.py::test_r21_p1_dcmtk_interop PASSED              [ 13%]
-tests/test_docs_consistency.py::test_doc_status_codes_match_code PASSED  [ 14%]
-tests/test_docs_consistency.py::test_doc_implementation_uid_and_storage_list PASSED [ 15%]
-tests/test_docs_consistency.py::test_doc_transfer_syntax_order PASSED    [ 16%]
-tests/test_docs_consistency.py::test_spec_scenarios_match_tests PASSED   [ 17%]
-tests/test_gui_smoke.py::test_r20_p1_all_tabs_render_with_data PASSED    [ 18%]
-tests/test_gui_smoke.py::test_r20_n1_gui_rejects_invalid_peer PASSED     [ 19%]
-tests/test_gui_smoke.py::test_r20_n2_audit_tab_read_only PASSED          [ 20%]
-tests/test_independent_review_fixes.py::test_r14_n2_corrupt_or_missing_baseline_reported_not_aborting PASSED [ 21%]
-tests/test_independent_review_fixes.py::test_r15_n5_single_instance_error_isolated PASSED [ 23%]
-tests/test_independent_review_fixes.py::test_r16_n2_corrupt_baseline_blocked_on_retrieve PASSED [ 24%]
-tests/test_independent_review_fixes.py::test_r5_n3_anchor_failure_after_commit_rolls_back PASSED [ 25%]
-tests/test_independent_review_fixes.py::test_r5_n4_persistent_anchor_failure_then_recovery PASSED [ 26%]
-tests/test_independent_review_fixes.py::test_r18_n4_anchor_failure_does_not_crash_other_operations PASSED [ 27%]
-tests/test_integrity.py::test_r14_p1_baseline_recomputable PASSED        [ 28%]
-tests/test_integrity.py::test_r14_n1_baseline_tampered PASSED            [ 29%]
-tests/test_integrity.py::test_r15_p1_no_false_positive_after_normal_ops PASSED [ 30%]
-tests/test_integrity.py::test_r15_n1_pixel_changed_with_region PASSED    [ 31%]
-tests/test_integrity.py::test_r15_n2_study_date_changed PASSED           [ 32%]
-tests/test_integrity.py::test_r15_n3_file_missing PASSED                 [ 34%]
-tests/test_integrity.py::test_r15_n4_index_mismatch PASSED               [ 35%]
-tests/test_integrity.py::test_r16_p1_untampered_move_ok PASSED           [ 36%]
-tests/test_integrity.py::test_r16_p2_lossless_ts_conversion_no_alert PASSED [ 37%]
-tests/test_integrity.py::test_r16_n1_tampered_instance_blocked PASSED    [ 38%]
-tests/test_net_access.py::test_r1_p1_echo_ok PASSED                      [ 39%]
-tests/test_net_access.py::test_r1_n1_wrong_called_ae PASSED              [ 40%]
-tests/test_net_access.py::test_r2_p1_registered_accepted PASSED          [ 41%]
-tests/test_net_access.py::test_r2_n1_unregistered_rejected_alert PASSED  [ 42%]
-tests/test_net_access.py::test_r2_n2_ip_mismatch PASSED                  [ 43%]
-tests/test_net_access.py::test_r2_n3_disabled_rejected PASSED            [ 45%]
-tests/test_net_access.py::test_r3_p1_query_role_can_find PASSED          [ 46%]
-tests/test_net_access.py::test_r3_n1_store_only_cannot_move PASSED       [ 47%]
-tests/test_net_access.py::test_r3_n2_store_only_cannot_find PASSED       [ 48%]
-tests/test_net_access.py::test_r4_p1_add_peer_effective_without_restart PASSED [ 49%]
-tests/test_net_access.py::test_r4_n2_disable_then_rejected PASSED        [ 50%]
-tests/test_net_query_retrieve.py::test_r9_p1_find_studies_by_patient_id PASSED [ 51%]
-tests/test_net_query_retrieve.py::test_r9_p2_wildcard_date_range_chinese PASSED [ 52%]
-tests/test_net_query_retrieve.py::test_r9_n1_no_match_empty_success PASSED [ 53%]
-tests/test_net_query_retrieve.py::test_r9_n2_missing_upper_unique_key PASSED [ 54%]
-tests/test_net_query_retrieve.py::test_r9_n3_find_cancel PASSED          [ 56%]
-tests/test_net_query_retrieve.py::test_r10_p1_move_study_counts_and_hashes PASSED [ 57%]
-tests/test_net_query_retrieve.py::test_r10_n1_unknown_destination_no_outbound PASSED [ 58%]
-tests/test_net_query_retrieve.py::test_r10_n2_disabled_destination PASSED [ 59%]
-tests/test_net_query_retrieve.py::test_r11_p1_get_series PASSED          [ 60%]
-tests/test_net_query_retrieve.py::test_r11_n1_get_without_scp_role PASSED [ 61%]
-tests/test_net_query_retrieve.py::test_r11_n2_get_cancel PASSED          [ 62%]
-tests/test_net_store.py::test_r5_p1_stored_bytes_match_sender PASSED     [ 63%]
-tests/test_net_store.py::test_r5_n1_write_failure_a700 PASSED            [ 64%]
-tests/test_net_store.py::test_r5_n2_db_failure_c0ff PASSED               [ 65%]
+tests/test_alert_audit.py::test_r17_p1_normal_flow_zero_alerts PASSED    [  0%]
+tests/test_alert_audit.py::test_r17_n1_alert_aggregation_and_ack PASSED  [  1%]
+tests/test_alert_audit.py::test_r18_p1_audit_entries_and_chain_ok PASSED [  2%]
+tests/test_alert_audit.py::test_r18_n1_middle_entry_modified PASSED      [  3%]
+tests/test_alert_audit.py::test_r18_n2_tail_truncated PASSED             [  4%]
+tests/test_alert_audit.py::test_r18_n3_external_head_detects_double_truncation PASSED [  5%]
+tests/test_concurrency.py::test_cc1_concurrent_ingest_and_retrieve PASSED [  6%]
+tests/test_concurrency.py::test_cc3_association_limit PASSED             [  7%]
+tests/test_concurrency.py::test_cc4_same_uid_race PASSED                 [  8%]
+tests/test_conformance.py::test_r21_n1_storage_commitment_rejected PASSED [  9%]
+tests/test_conformance.py::test_r21_n2_unsupported_transfer_syntax_rejected PASSED [ 10%]
+tests/test_conformance.py::test_r21_p1_dcmtk_interop PASSED              [ 11%]
+tests/test_docs_consistency.py::test_doc_status_codes_match_code PASSED  [ 12%]
+tests/test_docs_consistency.py::test_doc_implementation_uid_and_storage_list PASSED [ 13%]
+tests/test_docs_consistency.py::test_doc_transfer_syntax_order PASSED    [ 14%]
+tests/test_docs_consistency.py::test_spec_scenarios_match_tests PASSED   [ 15%]
+tests/test_gui_badges.py::test_r22_p1_severity_badges_colors PASSED      [ 16%]
+tests/test_gui_badges.py::test_r22_n1_acknowledged_badge_not_alarm_colored PASSED [ 17%]
+tests/test_gui_badges.py::test_r23_p1_overview_counts_filter_and_tab_badge PASSED [ 18%]
+tests/test_gui_badges.py::test_r23_n1_empty_state_no_badge PASSED        [ 19%]
+tests/test_gui_badges.py::test_r24_p1_category_outcome_state_badges PASSED [ 20%]
+tests/test_gui_badges.py::test_r24_n1_unknown_outcome_neutral PASSED     [ 21%]
+tests/test_gui_smoke.py::test_r20_p1_all_tabs_render_with_data PASSED    [ 22%]
+tests/test_gui_smoke.py::test_r20_n1_gui_rejects_invalid_peer PASSED     [ 23%]
+tests/test_gui_smoke.py::test_r20_n2_audit_tab_read_only PASSED          [ 24%]
+tests/test_gui_smoke.py::test_ui_theme_stylesheet_loaded PASSED          [ 25%]
+tests/test_independent_review_fixes.py::test_r14_n2_corrupt_or_missing_baseline_reported_not_aborting PASSED [ 26%]
+tests/test_independent_review_fixes.py::test_r15_n5_single_instance_error_isolated PASSED [ 27%]
+tests/test_independent_review_fixes.py::test_r16_n2_corrupt_baseline_blocked_on_retrieve PASSED [ 28%]
+tests/test_independent_review_fixes.py::test_r5_n3_anchor_failure_after_commit_rolls_back PASSED [ 29%]
+tests/test_independent_review_fixes.py::test_r5_n4_persistent_anchor_failure_then_recovery PASSED [ 30%]
+tests/test_independent_review_fixes.py::test_r18_n4_anchor_failure_does_not_crash_other_operations PASSED [ 31%]
+tests/test_integrity.py::test_r14_p1_baseline_recomputable PASSED        [ 32%]
+tests/test_integrity.py::test_r14_n1_baseline_tampered PASSED            [ 33%]
+tests/test_integrity.py::test_r15_p1_no_false_positive_after_normal_ops PASSED [ 34%]
+tests/test_integrity.py::test_r15_n1_pixel_changed_with_region PASSED    [ 35%]
+tests/test_integrity.py::test_r15_n2_study_date_changed PASSED           [ 36%]
+tests/test_integrity.py::test_r15_n3_file_missing PASSED                 [ 37%]
+tests/test_integrity.py::test_r15_n4_index_mismatch PASSED               [ 38%]
+tests/test_integrity.py::test_r16_p1_untampered_move_ok PASSED           [ 39%]
+tests/test_integrity.py::test_r16_p2_lossless_ts_conversion_no_alert PASSED [ 40%]
+tests/test_integrity.py::test_r16_n1_tampered_instance_blocked PASSED    [ 41%]
+tests/test_net_access.py::test_r1_p1_echo_ok PASSED                      [ 42%]
+tests/test_net_access.py::test_r1_n1_wrong_called_ae PASSED              [ 43%]
+tests/test_net_access.py::test_r2_p1_registered_accepted PASSED          [ 44%]
+tests/test_net_access.py::test_r2_n1_unregistered_rejected_alert PASSED  [ 45%]
+tests/test_net_access.py::test_r2_n2_ip_mismatch PASSED                  [ 46%]
+tests/test_net_access.py::test_r2_n3_disabled_rejected PASSED            [ 47%]
+tests/test_net_access.py::test_r3_p1_query_role_can_find PASSED          [ 48%]
+tests/test_net_access.py::test_r3_n1_store_only_cannot_move PASSED       [ 49%]
+tests/test_net_access.py::test_r3_n2_store_only_cannot_find PASSED       [ 50%]
+tests/test_net_access.py::test_r4_p1_add_peer_effective_without_restart PASSED [ 51%]
+tests/test_net_access.py::test_r4_n2_disable_then_rejected PASSED        [ 52%]
+tests/test_net_query_retrieve.py::test_r9_p1_find_studies_by_patient_id PASSED [ 53%]
+tests/test_net_query_retrieve.py::test_r9_p2_wildcard_date_range_chinese PASSED [ 54%]
+tests/test_net_query_retrieve.py::test_r9_n1_no_match_empty_success PASSED [ 55%]
+tests/test_net_query_retrieve.py::test_r9_n2_missing_upper_unique_key PASSED [ 56%]
+tests/test_net_query_retrieve.py::test_r9_n3_find_cancel PASSED          [ 57%]
+tests/test_net_query_retrieve.py::test_r10_p1_move_study_counts_and_hashes PASSED [ 58%]
+tests/test_net_query_retrieve.py::test_r10_n1_unknown_destination_no_outbound PASSED [ 59%]
+tests/test_net_query_retrieve.py::test_r10_n2_disabled_destination PASSED [ 60%]
+tests/test_net_query_retrieve.py::test_r11_p1_get_series PASSED          [ 61%]
+tests/test_net_query_retrieve.py::test_r11_n1_get_without_scp_role PASSED [ 62%]
+tests/test_net_query_retrieve.py::test_r11_n2_get_cancel PASSED          [ 63%]
+tests/test_net_store.py::test_r5_p1_stored_bytes_match_sender PASSED     [ 64%]
+tests/test_net_store.py::test_r5_n1_write_failure_a700 PASSED            [ 65%]
+tests/test_net_store.py::test_r5_n2_db_failure_c0ff PASSED               [ 66%]
 tests/test_net_store.py::test_r6_p1_complete_dataset PASSED              [ 67%]
 tests/test_net_store.py::test_r6_n1_missing_series_uid PASSED            [ 68%]
 tests/test_net_store.py::test_r6_n2_uid_mismatch PASSED                  [ 69%]
@@ -76,26 +83,29 @@ tests/test_net_store.py::test_r7_n1_uid_conflict_quarantined PASSED      [ 73%]
 tests/test_net_store.py::test_r7_n2_damaged_stored_copy_no_false_success PASSED [ 74%]
 tests/test_net_store.py::test_r8_p1_same_patient_two_studies PASSED      [ 75%]
 tests/test_net_store.py::test_r8_n1_same_name_different_id_not_merged PASSED [ 76%]
-tests/test_net_store.py::test_r8_n2_demographics_conflict_flag_only PASSED [ 78%]
-tests/test_net_store.py::test_r8_n3_empty_patient_id_grouped PASSED      [ 79%]
-tests/test_net_store.py::test_r13_n1_aborted_partial_not_visible PASSED  [ 80%]
-tests/test_net_store.py::test_r13_p1_resend_after_abort PASSED           [ 81%]
-tests/test_net_store.py::test_r19_p1_restart_persists PASSED             [ 82%]
-tests/test_net_store.py::test_r19_n1_orphan_file_quarantined PASSED      [ 83%]
-tests/test_net_store.py::test_r5_p2_endoscopy_and_secondary_capture PASSED [ 84%]
-tests/test_unit_core.py::test_config_roundtrip PASSED                    [ 85%]
-tests/test_unit_core.py::test_schema_created PASSED                      [ 86%]
-tests/test_unit_core.py::test_r4_n1_invalid_ae_title[AAAAAAAAAAAAAAAAA] PASSED [ 87%]
-tests/test_unit_core.py::test_r4_n1_invalid_ae_title[BAD\\AE] PASSED     [ 89%]
-tests/test_unit_core.py::test_r4_n1_invalid_ae_title[] PASSED            [ 90%]
-tests/test_unit_core.py::test_r4_n1_invalid_ae_title[   ] PASSED         [ 91%]
-tests/test_unit_core.py::test_r4_n1_invalid_ae_title[TAB\tAE] PASSED     [ 92%]
-tests/test_unit_core.py::test_r4_n1_invalid_ae_title[\u4e2d\u6587AE] PASSED [ 93%]
-tests/test_unit_core.py::test_r4_n1_invalid_peer_entries_rejected PASSED [ 94%]
-tests/test_unit_core.py::test_audit_chain_unit PASSED                    [ 95%]
-tests/test_unit_core.py::test_audit_gap_detected PASSED                  [ 96%]
-tests/test_unit_core.py::test_alert_aggregation_window PASSED            [ 97%]
-tests/test_unit_core.py::test_match_value_rules PASSED                   [ 98%]
+tests/test_net_store.py::test_r8_n2_demographics_conflict_flag_only PASSED [ 77%]
+tests/test_net_store.py::test_r8_n3_empty_patient_id_grouped PASSED      [ 78%]
+tests/test_net_store.py::test_r13_n1_aborted_partial_not_visible PASSED  [ 79%]
+tests/test_net_store.py::test_r13_p1_resend_after_abort PASSED           [ 80%]
+tests/test_net_store.py::test_r19_p1_restart_persists PASSED             [ 81%]
+tests/test_net_store.py::test_r19_n1_orphan_file_quarantined PASSED      [ 82%]
+tests/test_net_store.py::test_r5_p2_endoscopy_and_secondary_capture PASSED [ 83%]
+tests/test_unit_badges.py::test_badge_palette_contrast PASSED            [ 84%]
+tests/test_unit_badges.py::test_contrast_ratio_reference_values PASSED   [ 85%]
+tests/test_unit_badges.py::test_badge_kind_mappings PASSED               [ 86%]
+tests/test_unit_core.py::test_config_roundtrip PASSED                    [ 87%]
+tests/test_unit_core.py::test_schema_created PASSED                      [ 88%]
+tests/test_unit_core.py::test_r4_n1_invalid_ae_title[AAAAAAAAAAAAAAAAA] PASSED [ 89%]
+tests/test_unit_core.py::test_r4_n1_invalid_ae_title[BAD\\AE] PASSED     [ 90%]
+tests/test_unit_core.py::test_r4_n1_invalid_ae_title[] PASSED            [ 91%]
+tests/test_unit_core.py::test_r4_n1_invalid_ae_title[   ] PASSED         [ 92%]
+tests/test_unit_core.py::test_r4_n1_invalid_ae_title[TAB\tAE] PASSED     [ 93%]
+tests/test_unit_core.py::test_r4_n1_invalid_ae_title[\u4e2d\u6587AE] PASSED [ 94%]
+tests/test_unit_core.py::test_r4_n1_invalid_peer_entries_rejected PASSED [ 95%]
+tests/test_unit_core.py::test_audit_chain_unit PASSED                    [ 96%]
+tests/test_unit_core.py::test_audit_gap_detected PASSED                  [ 97%]
+tests/test_unit_core.py::test_alert_aggregation_window PASSED            [ 98%]
+tests/test_unit_core.py::test_match_value_rules PASSED                   [ 99%]
 tests/test_unit_core.py::test_meta_and_tile_diff PASSED                  [100%]
 
 =================================== PASSES ====================================
@@ -109,32 +119,55 @@ ______________________ test_r18_n1_middle_entry_modified ______________________
 WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_CHAIN_BROKEN [high] audit {'problems': ['第 3 条内容与 entry_hash 不符（记录被修改）'], 'first_break_seq': 3, 'head_seq': 9, 'anchor_max_seq': 9}
 ___________________________ test_cc4_same_uid_race ____________________________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT UID_CONFLICT [medium] instance:1.2.826.0.1.3680043.8.498.83375066874929803404642655023957494337 {'sop_uid': '1.2.826.0.1.3680043.8.498.83375066874929803404642655023957494337', 'source_ae': 'CT_SIM_2', 'quarantine_id': 1, 'pixel_changed': True, 'meta_changes': []}
+WARNING  pacs.alerts:alerts.py:88 ALERT UID_CONFLICT [medium] instance:1.2.826.0.1.3680043.8.498.24461666662273132801503638122518844180 {'sop_uid': '1.2.826.0.1.3680043.8.498.24461666662273132801503638122518844180', 'source_ae': 'CT_SIM_2', 'quarantine_id': 1, 'pixel_changed': True, 'meta_changes': []}
 __________________________ test_r21_p1_dcmtk_interop __________________________
 ------------------------------ Captured log call ------------------------------
 WARNING  pacs.alerts:alerts.py:88 ALERT UNREGISTERED_PEER [medium] peer:NOT_LISTED@127.0.0.1 {'calling_ae': 'NOT_LISTED', 'called_ae': 'PACS_B', 'ip': '127.0.0.1', 'reason': "未登记的 AE 'NOT_LISTED'"}
+_____________________ test_r22_p1_severity_badges_colors ______________________
+------------------------------ Captured log call ------------------------------
+WARNING  pacs.alerts:alerts.py:88 ALERT WRONG_CALLED_AE [low] test:WRONG_CALLED_AE {'note': 'pytest'}
+WARNING  pacs.alerts:alerts.py:88 ALERT UNREGISTERED_PEER [medium] test:UNREGISTERED_PEER {'note': 'pytest'}
+WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] test:PIXEL_CHANGED {'note': 'pytest'}
+______________ test_r22_n1_acknowledged_badge_not_alarm_colored _______________
+------------------------------ Captured log call ------------------------------
+WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] test:high {}
+WARNING  pacs.alerts:alerts.py:88 ALERT UNREGISTERED_PEER [medium] test:medium {}
+______________ test_r23_p1_overview_counts_filter_and_tab_badge _______________
+------------------------------ Captured log call ------------------------------
+WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] test:h1 {}
+WARNING  pacs.alerts:alerts.py:88 ALERT FILE_MISSING [high] test:h2 {}
+WARNING  pacs.alerts:alerts.py:88 ALERT UNREGISTERED_PEER [medium] test:m1 {}
+WARNING  pacs.alerts:alerts.py:88 ALERT UID_CONFLICT [medium] test:ack {}
+__________________ test_r24_p1_category_outcome_state_badges __________________
+------------------------------ Captured log call ------------------------------
+WARNING  pacs.alerts:alerts.py:88 ALERT UNREGISTERED_PEER [medium] peer:ROGUE@127.0.0.1 {'calling_ae': 'ROGUE', 'called_ae': 'PACS_B', 'ip': '127.0.0.1', 'reason': "未登记的 AE 'ROGUE'"}
+WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.97302509371502186673172851269922512872 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.51513946333896346633965877139881247420', 'series_uid': '1.2.826.0.1.3680043.8.498.77105226515152769505720484399785029556', 'sop_uid': '1.2.826.0.1.3680043.8.498.97302509371502186673172851269922512872', 'baseline_pixel_sha256': '4a01523846b63b8fdfc7cf0b52a564ea02b866797d9f025cf700688e69b0bcfa', 'current_pixel_sha256': 'b0317468130e328168cc95e82a1067737d6b96f87b73254ca0765ac64269b2c2', 'regions': [{'frame': 1, 'tiles_changed': 1, 'row_range': [32, 63], 'col_range': [0, 31]}], 'note': '', 'context': {'detected_at': '2026-11-19T13:37:12.859+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-19T13:37:12.759+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:12.759+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:12.815466+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT STRUCTURE_CHANGED [medium] instance:1.2.826.0.1.3680043.8.498.26471795294745259036710296482645025964 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.51513946333896346633965877139881247420', 'series_uid': '1.2.826.0.1.3680043.8.498.77105226515152769505720484399785029556', 'sop_uid': '1.2.826.0.1.3680043.8.498.26471795294745259036710296482645025964', 'baseline_file_sha256': 'b0afca772611d703f909fd2a75e884c4fd10a009f89e35bc37586450501cc1a9', 'current_file_sha256': '692d09e114ca2e1c975edfce159565c69fc80acfc036298396ccb70a2859d6fe', 'note': '像素与元数据快照未变，文件编码或 File Meta 变化', 'context': {'detected_at': '2026-11-19T13:37:12.873+00:00', 'last_recorded_access': {'seq': 12, 'ts_utc': '2026-11-19T13:37:12.791+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:12.791+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:12.816833+00:00'}}
 ____________________ test_r20_p1_all_tabs_render_with_data ____________________
 ----------------------------- Captured log setup ------------------------------
 WARNING  pacs.alerts:alerts.py:88 ALERT UNREGISTERED_PEER [medium] peer:ROGUE@127.0.0.1 {'calling_ae': 'ROGUE', 'called_ae': 'PACS_B', 'ip': '127.0.0.1', 'reason': "未登记的 AE 'ROGUE'"}
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.63232252977402438296354602279534551776 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.76519229374218540077033607702940004927', 'series_uid': '1.2.826.0.1.3680043.8.498.37185282274404229129919576479522055778', 'sop_uid': '1.2.826.0.1.3680043.8.498.63232252977402438296354602279534551776', 'baseline_pixel_sha256': '91038e61c761616e5845df433423f1298a983bce95c444a93cd75d246418095e', 'current_pixel_sha256': '9a2b13e5f7731e991d976b326ccac52916c65a86e4aaa7769e6141388ba319b7', 'regions': [{'frame': 1, 'tiles_changed': 1, 'row_range': [128, 159], 'col_range': [0, 31]}], 'note': '', 'context': {'detected_at': '2026-11-12T23:22:16.735+00:00', 'last_recorded_access': {'seq': 12, 'ts_utc': '2026-11-12T23:22:15.308+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:15.308+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:16.222093+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.65138600228275176534679979346143131705 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.32695838977432155483496003822027450066', 'series_uid': '1.2.826.0.1.3680043.8.498.25442544700498566211909224235302231926', 'sop_uid': '1.2.826.0.1.3680043.8.498.65138600228275176534679979346143131705', 'baseline_pixel_sha256': '91038e61c761616e5845df433423f1298a983bce95c444a93cd75d246418095e', 'current_pixel_sha256': '9a2b13e5f7731e991d976b326ccac52916c65a86e4aaa7769e6141388ba319b7', 'regions': [{'frame': 1, 'tiles_changed': 1, 'row_range': [128, 159], 'col_range': [0, 31]}], 'note': '', 'context': {'detected_at': '2026-11-19T13:37:14.745+00:00', 'last_recorded_access': {'seq': 12, 'ts_utc': '2026-11-19T13:37:14.185+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:14.185+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:14.623491+00:00'}}
 ____________________ test_r20_n1_gui_rejects_invalid_peer _____________________
 ----------------------------- Captured log setup ------------------------------
 WARNING  pacs.alerts:alerts.py:88 ALERT UNREGISTERED_PEER [medium] peer:ROGUE@127.0.0.1 {'calling_ae': 'ROGUE', 'called_ae': 'PACS_B', 'ip': '127.0.0.1', 'reason': "未登记的 AE 'ROGUE'"}
 _______________________ test_r20_n2_audit_tab_read_only _______________________
 ----------------------------- Captured log setup ------------------------------
 WARNING  pacs.alerts:alerts.py:88 ALERT UNREGISTERED_PEER [medium] peer:ROGUE@127.0.0.1 {'calling_ae': 'ROGUE', 'called_ae': 'PACS_B', 'ip': '127.0.0.1', 'reason': "未登记的 AE 'ROGUE'"}
+_______________________ test_ui_theme_stylesheet_loaded _______________________
+----------------------------- Captured log setup ------------------------------
+WARNING  pacs.alerts:alerts.py:88 ALERT UNREGISTERED_PEER [medium] peer:ROGUE@127.0.0.1 {'calling_ae': 'ROGUE', 'called_ae': 'PACS_B', 'ip': '127.0.0.1', 'reason': "未登记的 AE 'ROGUE'"}
 ________ test_r14_n2_corrupt_or_missing_baseline_reported_not_aborting ________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.39017498812767877236689527420041762003 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.37051272760728582422933793255579963314', 'series_uid': '1.2.826.0.1.3680043.8.498.79362072128010414757698799255720429175', 'sop_uid': '1.2.826.0.1.3680043.8.498.39017498812767877236689527420041762003', 'problems': ['基线记录 HMAC 不符', 'meta_json 无法解析（JSONDecodeError）'], 'note': '基线本身不可信；以下比对结果仅供参考，无法解析的部分已跳过', 'context': {'detected_at': '2026-11-12T23:22:23.590+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-12T23:22:23.360+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:23.359+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:23.321748+00:00'}}
-WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.22276338594923620944049255171585357764 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.37051272760728582422933793255579963314', 'series_uid': '1.2.826.0.1.3680043.8.498.79362072128010414757698799255720429175', 'sop_uid': '1.2.826.0.1.3680043.8.498.22276338594923620944049255171585357764', 'problems': ['基线记录 HMAC 不符', 'tiles_json 结构无效（应为含 supported 的对象）'], 'note': '基线本身不可信；以下比对结果仅供参考，无法解析的部分已跳过', 'context': {'detected_at': '2026-11-12T23:22:23.603+00:00', 'last_recorded_access': {'seq': 12, 'ts_utc': '2026-11-12T23:22:23.408+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:23.408+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:23.577827+00:00'}}
-WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.22276338594923620944049255171585357764 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.37051272760728582422933793255579963314', 'series_uid': '1.2.826.0.1.3680043.8.498.79362072128010414757698799255720429175', 'sop_uid': '1.2.826.0.1.3680043.8.498.22276338594923620944049255171585357764', 'baseline_pixel_sha256': '95b2590fa985f4d9b3bf0fd0a6299f8144112ea3e4e37980ee81c3eb8591dbb8', 'current_pixel_sha256': '924e8a5051925df0b6cea7878de12b9a6d7ae25c0f42ece3e92264cd0a37976e', 'regions': [], 'note': '基线分块哈希不可用，只能报告整体像素变化', 'context': {'detected_at': '2026-11-12T23:22:23.603+00:00', 'last_recorded_access': {'seq': 12, 'ts_utc': '2026-11-12T23:22:23.408+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:23.408+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:23.577827+00:00'}}
-WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.24528666605207020991230087459964211072 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.37051272760728582422933793255579963314', 'series_uid': '1.2.826.0.1.3680043.8.498.79362072128010414757698799255720429175', 'sop_uid': '1.2.826.0.1.3680043.8.498.24528666605207020991230087459964211072', 'problems': ['基线记录缺失'], 'note': '没有可比对的基线：只检查文件是否存在，不做内容与索引比对', 'context': {'detected_at': '2026-11-12T23:22:23.604+00:00', 'last_recorded_access': {'seq': 13, 'ts_utc': '2026-11-12T23:22:23.450+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:23.449+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:23.433682+00:00'}}
-WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.24781051451978099731283783095197768758 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.37051272760728582422933793255579963314', 'series_uid': '1.2.826.0.1.3680043.8.498.79362072128010414757698799255720429175', 'sop_uid': '1.2.826.0.1.3680043.8.498.24781051451978099731283783095197768758', 'problems': ['基线记录 HMAC 不符', 'meta_json 结构无效（应为 {标签: {kw, vr, v}}）'], 'note': '基线本身不可信；以下比对结果仅供参考，无法解析的部分已跳过', 'context': {'detected_at': '2026-11-12T23:22:23.627+00:00', 'last_recorded_access': {'seq': 14, 'ts_utc': '2026-11-12T23:22:23.492+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:23.492+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:23.587605+00:00'}}
-WARNING  pacs.alerts:alerts.py:88 ALERT METADATA_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.24781051451978099731283783095197768758 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.37051272760728582422933793255579963314', 'series_uid': '1.2.826.0.1.3680043.8.498.79362072128010414757698799255720429175', 'sop_uid': '1.2.826.0.1.3680043.8.498.24781051451978099731283783095197768758', 'changes': None, 'note': '基线元数据快照不可用，只能确认元数据哈希不符，无法给出前值', 'context': {'detected_at': '2026-11-12T23:22:23.627+00:00', 'last_recorded_access': {'seq': 14, 'ts_utc': '2026-11-12T23:22:23.492+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:23.492+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:23.587605+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.16836604507455846313957160830262855241 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.69314349519272622334980718016234241197', 'series_uid': '1.2.826.0.1.3680043.8.498.6759535140136224576345901150539470830', 'sop_uid': '1.2.826.0.1.3680043.8.498.16836604507455846313957160830262855241', 'problems': ['基线记录 HMAC 不符', 'meta_json 无法解析（JSONDecodeError）'], 'note': '基线本身不可信；以下比对结果仅供参考，无法解析的部分已跳过', 'context': {'detected_at': '2026-11-19T13:37:19.307+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-19T13:37:19.141+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:19.141+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:19.125400+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.26404626032825876215600330202778080292 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.69314349519272622334980718016234241197', 'series_uid': '1.2.826.0.1.3680043.8.498.6759535140136224576345901150539470830', 'sop_uid': '1.2.826.0.1.3680043.8.498.26404626032825876215600330202778080292', 'problems': ['基线记录 HMAC 不符', 'tiles_json 结构无效（应为含 supported 的对象）'], 'note': '基线本身不可信；以下比对结果仅供参考，无法解析的部分已跳过', 'context': {'detected_at': '2026-11-19T13:37:19.328+00:00', 'last_recorded_access': {'seq': 12, 'ts_utc': '2026-11-19T13:37:19.169+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:19.169+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:19.297306+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.26404626032825876215600330202778080292 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.69314349519272622334980718016234241197', 'series_uid': '1.2.826.0.1.3680043.8.498.6759535140136224576345901150539470830', 'sop_uid': '1.2.826.0.1.3680043.8.498.26404626032825876215600330202778080292', 'baseline_pixel_sha256': '95b2590fa985f4d9b3bf0fd0a6299f8144112ea3e4e37980ee81c3eb8591dbb8', 'current_pixel_sha256': '924e8a5051925df0b6cea7878de12b9a6d7ae25c0f42ece3e92264cd0a37976e', 'regions': [], 'note': '基线分块哈希不可用，只能报告整体像素变化', 'context': {'detected_at': '2026-11-19T13:37:19.328+00:00', 'last_recorded_access': {'seq': 12, 'ts_utc': '2026-11-19T13:37:19.169+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:19.169+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:19.297306+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.74472913817001607287401276619250097486 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.69314349519272622334980718016234241197', 'series_uid': '1.2.826.0.1.3680043.8.498.6759535140136224576345901150539470830', 'sop_uid': '1.2.826.0.1.3680043.8.498.74472913817001607287401276619250097486', 'problems': ['基线记录缺失'], 'note': '没有可比对的基线：只检查文件是否存在，不做内容与索引比对', 'context': {'detected_at': '2026-11-19T13:37:19.328+00:00', 'last_recorded_access': {'seq': 13, 'ts_utc': '2026-11-19T13:37:19.201+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:19.201+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:19.183981+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.18967004848652561175295820013495172048 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.69314349519272622334980718016234241197', 'series_uid': '1.2.826.0.1.3680043.8.498.6759535140136224576345901150539470830', 'sop_uid': '1.2.826.0.1.3680043.8.498.18967004848652561175295820013495172048', 'problems': ['基线记录 HMAC 不符', 'meta_json 结构无效（应为 {标签: {kw, vr, v}}）'], 'note': '基线本身不可信；以下比对结果仅供参考，无法解析的部分已跳过', 'context': {'detected_at': '2026-11-19T13:37:19.351+00:00', 'last_recorded_access': {'seq': 14, 'ts_utc': '2026-11-19T13:37:19.234+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:19.234+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:19.303315+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT METADATA_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.18967004848652561175295820013495172048 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.69314349519272622334980718016234241197', 'series_uid': '1.2.826.0.1.3680043.8.498.6759535140136224576345901150539470830', 'sop_uid': '1.2.826.0.1.3680043.8.498.18967004848652561175295820013495172048', 'changes': None, 'note': '基线元数据快照不可用，只能确认元数据哈希不符，无法给出前值', 'context': {'detected_at': '2026-11-19T13:37:19.351+00:00', 'last_recorded_access': {'seq': 14, 'ts_utc': '2026-11-19T13:37:19.234+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:19.234+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:19.303315+00:00'}}
 _________________ test_r15_n5_single_instance_error_isolated __________________
 ------------------------------ Captured log call ------------------------------
-ERROR    pacs.integrity:integrity.py:177 verify_instance failed for 1.2.826.0.1.3680043.8.498.502847091427574172711142074965497121
+ERROR    pacs.integrity:integrity.py:177 verify_instance failed for 1.2.826.0.1.3680043.8.498.48433878510480629640899442848161314225
 Traceback (most recent call last):
   File "C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\src\pacs_server\integrity.py", line 175, in verify_instance
     return self._verify_instance(row)
@@ -142,47 +175,47 @@ Traceback (most recent call last):
   File "C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\tests\test_independent_review_fixes.py", line 78, in flaky
     raise RuntimeError("injected verifier failure")
 RuntimeError: injected verifier failure
-WARNING  pacs.alerts:alerts.py:88 ALERT VERIFY_ERROR [medium] instance:1.2.826.0.1.3680043.8.498.502847091427574172711142074965497121 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.90340944153978707088632918768594659159', 'series_uid': '1.2.826.0.1.3680043.8.498.72617995833093372559168988280539158092', 'sop_uid': '1.2.826.0.1.3680043.8.498.502847091427574172711142074965497121', 'error': 'RuntimeError: injected verifier failure', 'note': '该实例核查过程异常，已跳过；其他实例继续核查。需人工检查'}
+WARNING  pacs.alerts:alerts.py:88 ALERT VERIFY_ERROR [medium] instance:1.2.826.0.1.3680043.8.498.48433878510480629640899442848161314225 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.57947129088492187351111039449989738876', 'series_uid': '1.2.826.0.1.3680043.8.498.54555944873278966093026204300169203878', 'sop_uid': '1.2.826.0.1.3680043.8.498.48433878510480629640899442848161314225', 'error': 'RuntimeError: injected verifier failure', 'note': '该实例核查过程异常，已跳过；其他实例继续核查。需人工检查'}
 ______________ test_r16_n2_corrupt_baseline_blocked_on_retrieve _______________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.43639191513419688997100845781715865133 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.58296472429349650887125045125283625087', 'series_uid': '1.2.826.0.1.3680043.8.498.73703028357650272693203627149995163398', 'sop_uid': '1.2.826.0.1.3680043.8.498.43639191513419688997100845781715865133', 'problems': ['基线记录 HMAC 不符', 'meta_json 无法解析（JSONDecodeError）'], 'note': '基线本身不可信；以下比对结果仅供参考，无法解析的部分已跳过', 'context': {'detected_at': '2026-11-12T23:22:25.688+00:00', 'last_recorded_access': {'seq': 18, 'ts_utc': '2026-11-12T23:22:25.658+00:00', 'event_type': 'DICOM_MOVE', 'actor': 'WS_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:25.362+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:25.343297+00:00'}}
-WARNING  pacs.alerts:alerts.py:88 ALERT RETRIEVE_BLOCKED [high] instance:1.2.826.0.1.3680043.8.498.43639191513419688997100845781715865133 {'sop_uid': '1.2.826.0.1.3680043.8.498.43639191513419688997100845781715865133', 'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.58296472429349650887125045125283625087', 'requester': 'WS_SIM_1', 'operation': 'C-MOVE', 'policy': 'block', 'sent': False, 'categories': ['BASELINE_TAMPERED']}
-WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.40567595589725199538459727288844791552 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.58296472429349650887125045125283625087', 'series_uid': '1.2.826.0.1.3680043.8.498.73703028357650272693203627149995163398', 'sop_uid': '1.2.826.0.1.3680043.8.498.40567595589725199538459727288844791552', 'problems': ['基线记录缺失'], 'note': '没有可比对的基线：只检查文件是否存在，不做内容与索引比对', 'context': {'detected_at': '2026-11-12T23:22:25.711+00:00', 'last_recorded_access': {'seq': 18, 'ts_utc': '2026-11-12T23:22:25.658+00:00', 'event_type': 'DICOM_MOVE', 'actor': 'WS_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:25.418+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:25.390644+00:00'}}
-WARNING  pacs.alerts:alerts.py:88 ALERT RETRIEVE_BLOCKED [high] instance:1.2.826.0.1.3680043.8.498.40567595589725199538459727288844791552 {'sop_uid': '1.2.826.0.1.3680043.8.498.40567595589725199538459727288844791552', 'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.58296472429349650887125045125283625087', 'requester': 'WS_SIM_1', 'operation': 'C-MOVE', 'policy': 'block', 'sent': False, 'categories': ['BASELINE_TAMPERED']}
+WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.96316174099023718854886157486868316371 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.12415572718668936476809470943782965962', 'series_uid': '1.2.826.0.1.3680043.8.498.38951314423660211302238421631610855727', 'sop_uid': '1.2.826.0.1.3680043.8.498.96316174099023718854886157486868316371', 'problems': ['基线记录 HMAC 不符', 'meta_json 无法解析（JSONDecodeError）'], 'note': '基线本身不可信；以下比对结果仅供参考，无法解析的部分已跳过', 'context': {'detected_at': '2026-11-19T13:37:20.771+00:00', 'last_recorded_access': {'seq': 18, 'ts_utc': '2026-11-19T13:37:20.755+00:00', 'event_type': 'DICOM_MOVE', 'actor': 'WS_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:20.570+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:20.549569+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT RETRIEVE_BLOCKED [high] instance:1.2.826.0.1.3680043.8.498.96316174099023718854886157486868316371 {'sop_uid': '1.2.826.0.1.3680043.8.498.96316174099023718854886157486868316371', 'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.12415572718668936476809470943782965962', 'requester': 'WS_SIM_1', 'operation': 'C-MOVE', 'policy': 'block', 'sent': False, 'categories': ['BASELINE_TAMPERED']}
+WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.41008780502443542167421467483822895453 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.12415572718668936476809470943782965962', 'series_uid': '1.2.826.0.1.3680043.8.498.38951314423660211302238421631610855727', 'sop_uid': '1.2.826.0.1.3680043.8.498.41008780502443542167421467483822895453', 'problems': ['基线记录缺失'], 'note': '没有可比对的基线：只检查文件是否存在，不做内容与索引比对', 'context': {'detected_at': '2026-11-19T13:37:20.786+00:00', 'last_recorded_access': {'seq': 18, 'ts_utc': '2026-11-19T13:37:20.755+00:00', 'event_type': 'DICOM_MOVE', 'actor': 'WS_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:20.603+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:20.584574+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT RETRIEVE_BLOCKED [high] instance:1.2.826.0.1.3680043.8.498.41008780502443542167421467483822895453 {'sop_uid': '1.2.826.0.1.3680043.8.498.41008780502443542167421467483822895453', 'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.12415572718668936476809470943782965962', 'requester': 'WS_SIM_1', 'operation': 'C-MOVE', 'policy': 'block', 'sent': False, 'categories': ['BASELINE_TAMPERED']}
 ______________ test_r5_n3_anchor_failure_after_commit_rolls_back ______________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'anchor-write', 'error': 'OSError: injected: audit anchor write failed', 'anchor_path': 'C:\\Users\\runru\\AppData\\Local\\Temp\\pytest-of-runru\\pytest-70\\test_r5_n3_anchor_failure_afte0\\runtime\\anchors\\audit-anchor.log', 'effect': '入库暂停（0xA701）；只读操作照常，记录写入数据库，恢复后补写锚点'}
-WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'post-commit', 'sop_uid': '1.2.826.0.1.3680043.8.498.58976144172428470001958716555524714308', 'source_ae': 'CT_SIM_1', 'rolled_back': True, 'store_accepted_seq': 14, 'error': 'OSError: injected: audit anchor write failed', 'state': '本次入库已撤销：无索引、无文件'}
-WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'anchor-write', 'error': 'OSError: injected: audit anchor write failed', 'anchor_path': 'C:\\Users\\runru\\AppData\\Local\\Temp\\pytest-of-runru\\pytest-70\\test_r5_n3_anchor_failure_afte0\\runtime\\anchors\\audit-anchor.log', 'effect': '入库暂停（0xA701）；只读操作照常，记录写入数据库，恢复后补写锚点'}
-WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'post-commit', 'sop_uid': '1.2.826.0.1.3680043.8.498.17283037571919369946148276539042205105', 'source_ae': 'CT_SIM_1', 'rolled_back': True, 'store_accepted_seq': 26, 'error': 'OSError: injected: audit anchor write failed', 'state': '本次入库已撤销：无索引、无文件'}
+WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'anchor-write', 'error': 'OSError: injected: audit anchor write failed', 'anchor_path': 'C:\\Users\\runru\\AppData\\Local\\Temp\\pytest-of-runru\\pytest-88\\test_r5_n3_anchor_failure_afte0\\runtime\\anchors\\audit-anchor.log', 'effect': '入库暂停（0xA701）；只读操作照常，记录写入数据库，恢复后补写锚点'}
+WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'post-commit', 'sop_uid': '1.2.826.0.1.3680043.8.498.38259870718638232531455947623558290174', 'source_ae': 'CT_SIM_1', 'rolled_back': True, 'store_accepted_seq': 14, 'error': 'OSError: injected: audit anchor write failed', 'state': '本次入库已撤销：无索引、无文件'}
+WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'anchor-write', 'error': 'OSError: injected: audit anchor write failed', 'anchor_path': 'C:\\Users\\runru\\AppData\\Local\\Temp\\pytest-of-runru\\pytest-88\\test_r5_n3_anchor_failure_afte0\\runtime\\anchors\\audit-anchor.log', 'effect': '入库暂停（0xA701）；只读操作照常，记录写入数据库，恢复后补写锚点'}
+WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'post-commit', 'sop_uid': '1.2.826.0.1.3680043.8.498.15350570989745469530534822413334336707', 'source_ae': 'CT_SIM_1', 'rolled_back': True, 'store_accepted_seq': 26, 'error': 'OSError: injected: audit anchor write failed', 'state': '本次入库已撤销：无索引、无文件'}
 _____________ test_r5_n4_persistent_anchor_failure_then_recovery ______________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'anchor-write', 'error': 'OSError: injected: audit anchor write failed', 'anchor_path': 'C:\\Users\\runru\\AppData\\Local\\Temp\\pytest-of-runru\\pytest-70\\test_r5_n4_persistent_anchor_f0\\runtime\\anchors\\audit-anchor.log', 'effect': '入库暂停（0xA701）；只读操作照常，记录写入数据库，恢复后补写锚点'}
-WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'pre-check', 'rejected_sop_uid': '1.2.826.0.1.3680043.8.498.63825496149986525931513554948090955009', 'source_ae': 'CT_SIM_1', 'error': 'OSError: injected: audit anchor write failed'}
+WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'anchor-write', 'error': 'OSError: injected: audit anchor write failed', 'anchor_path': 'C:\\Users\\runru\\AppData\\Local\\Temp\\pytest-of-runru\\pytest-88\\test_r5_n4_persistent_anchor_f0\\runtime\\anchors\\audit-anchor.log', 'effect': '入库暂停（0xA701）；只读操作照常，记录写入数据库，恢复后补写锚点'}
+WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'pre-check', 'rejected_sop_uid': '1.2.826.0.1.3680043.8.498.1676170338970788023078072512456473749', 'source_ae': 'CT_SIM_1', 'error': 'OSError: injected: audit anchor write failed'}
 _________ test_r18_n4_anchor_failure_does_not_crash_other_operations __________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'anchor-write', 'error': 'OSError: injected: audit anchor write failed', 'anchor_path': 'C:\\Users\\runru\\AppData\\Local\\Temp\\pytest-of-runru\\pytest-70\\test_r18_n4_anchor_failure_doe0\\runtime\\anchors\\audit-anchor.log', 'effect': '入库暂停（0xA701）；只读操作照常，记录写入数据库，恢复后补写锚点'}
+WARNING  pacs.alerts:alerts.py:88 ALERT AUDIT_ANCHOR_FAILURE [high] audit-anchor {'stage': 'anchor-write', 'error': 'OSError: injected: audit anchor write failed', 'anchor_path': 'C:\\Users\\runru\\AppData\\Local\\Temp\\pytest-of-runru\\pytest-88\\test_r18_n4_anchor_failure_doe0\\runtime\\anchors\\audit-anchor.log', 'effect': '入库暂停（0xA701）；只读操作照常，记录写入数据库，恢复后补写锚点'}
 WARNING  pacs.alerts:alerts.py:88 ALERT STORAGE_FAILURE [high] test {'note': 'pytest'}
 WARNING  pacs.alerts:alerts.py:88 ALERT UNREGISTERED_PEER [medium] peer:ROGUE@127.0.0.1 {'calling_ae': 'ROGUE', 'called_ae': 'PACS_B', 'ip': '127.0.0.1', 'reason': "未登记的 AE 'ROGUE'"}
 ________________________ test_r14_n1_baseline_tampered ________________________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.96276810988168952399845369472253007123 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.44669623447364169169153300498834943793', 'series_uid': '1.2.826.0.1.3680043.8.498.62920367768699591468078348410738042701', 'sop_uid': '1.2.826.0.1.3680043.8.498.96276810988168952399845369472253007123', 'problems': ['基线记录 HMAC 不符'], 'note': '基线本身不可信；以下比对结果仅供参考，无法解析的部分已跳过', 'context': {'detected_at': '2026-11-12T23:22:31.696+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-12T23:22:31.468+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:31.468+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:31.455753+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT BASELINE_TAMPERED [high] instance:1.2.826.0.1.3680043.8.498.89768260838710156839134693164604848570 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.45258247658527826068447378183352851571', 'series_uid': '1.2.826.0.1.3680043.8.498.90800166303445770345020954428367720248', 'sop_uid': '1.2.826.0.1.3680043.8.498.89768260838710156839134693164604848570', 'problems': ['基线记录 HMAC 不符'], 'note': '基线本身不可信；以下比对结果仅供参考，无法解析的部分已跳过', 'context': {'detected_at': '2026-11-19T13:37:25.442+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-19T13:37:25.266+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:25.266+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:25.242321+00:00'}}
 ____________________ test_r15_n1_pixel_changed_with_region ____________________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.97424599029243215221334303048696103393 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.93509125330761026501153179138272421542', 'series_uid': '1.2.826.0.1.3680043.8.498.83300697535621210569848516177566037387', 'sop_uid': '1.2.826.0.1.3680043.8.498.97424599029243215221334303048696103393', 'baseline_pixel_sha256': 'a16440535b2b7f3b0b8dcf0918fc7d631fe997bc4086e1cf36c8cd9f70aaa5fd', 'current_pixel_sha256': '5331253ddc30736006dd3d13b3598188bf672d057515d722df913e5e5438809d', 'regions': [{'frame': 1, 'tiles_changed': 1, 'row_range': [64, 95], 'col_range': [0, 31]}], 'note': '', 'context': {'detected_at': '2026-11-12T23:22:35.950+00:00', 'last_recorded_access': {'seq': 13, 'ts_utc': '2026-11-12T23:22:35.788+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:35.788+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:35.917722+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.56362712958915243908015621746453397603 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.24987054263127434900821155526100287208', 'series_uid': '1.2.826.0.1.3680043.8.498.46140836687080853765923442921662489169', 'sop_uid': '1.2.826.0.1.3680043.8.498.56362712958915243908015621746453397603', 'baseline_pixel_sha256': 'a16440535b2b7f3b0b8dcf0918fc7d631fe997bc4086e1cf36c8cd9f70aaa5fd', 'current_pixel_sha256': '5331253ddc30736006dd3d13b3598188bf672d057515d722df913e5e5438809d', 'regions': [{'frame': 1, 'tiles_changed': 1, 'row_range': [64, 95], 'col_range': [0, 31]}], 'note': '', 'context': {'detected_at': '2026-11-19T13:37:28.173+00:00', 'last_recorded_access': {'seq': 13, 'ts_utc': '2026-11-19T13:37:28.052+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:28.052+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:28.150523+00:00'}}
 _______________________ test_r15_n2_study_date_changed ________________________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT METADATA_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.49673036598007462378564567242607229433 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.26366547957343935362692631453703796274', 'series_uid': '1.2.826.0.1.3680043.8.498.75215377335088037880933313088572114096', 'sop_uid': '1.2.826.0.1.3680043.8.498.49673036598007462378564567242607229433', 'changes': [{'tag': '(0008,0020)', 'keyword': 'StudyDate', 'key_field': True, 'before': '20261105', 'after': '20261106'}], 'context': {'detected_at': '2026-11-12T23:22:36.909+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-12T23:22:36.648+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:36.648+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:36.888809+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT METADATA_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.19703443439829597153854271785863194982 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.53886659923995751642306548723819126653', 'series_uid': '1.2.826.0.1.3680043.8.498.94957748374784756189911630153614432845', 'sop_uid': '1.2.826.0.1.3680043.8.498.19703443439829597153854271785863194982', 'changes': [{'tag': '(0008,0020)', 'keyword': 'StudyDate', 'key_field': True, 'before': '20261105', 'after': '20261106'}], 'context': {'detected_at': '2026-11-19T13:37:28.873+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-19T13:37:28.694+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:28.693+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:28.863107+00:00'}}
 __________________________ test_r15_n3_file_missing ___________________________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT FILE_MISSING [high] instance:1.2.826.0.1.3680043.8.498.55314995850250640054668261729692862501 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.10903958409527558657025950412014669395', 'series_uid': '1.2.826.0.1.3680043.8.498.30314285447037634280407714625597675813', 'sop_uid': '1.2.826.0.1.3680043.8.498.55314995850250640054668261729692862501', 'path': '2026/11/12/03b15b0a590e45c591cc473ff8cab4e6.dcm', 'context': {'detected_at': '2026-11-12T23:22:37.812+00:00', 'last_recorded_access': {'seq': 15, 'ts_utc': '2026-11-12T23:22:37.732+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:37.732+00:00', 'source_ae': 'CT_SIM_1'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT FILE_MISSING [high] instance:1.2.826.0.1.3680043.8.498.17347645012328732516206866179197718295 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.70547084935102471675255394835126869607', 'series_uid': '1.2.826.0.1.3680043.8.498.12651042282615397448698167500654122032', 'sop_uid': '1.2.826.0.1.3680043.8.498.17347645012328732516206866179197718295', 'path': '2026/11/19/ab0e7a3156004b1386ffc7928ca14a93.dcm', 'context': {'detected_at': '2026-11-19T13:37:29.571+00:00', 'last_recorded_access': {'seq': 15, 'ts_utc': '2026-11-19T13:37:29.543+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:29.543+00:00', 'source_ae': 'CT_SIM_1'}}
 _________________________ test_r15_n4_index_mismatch __________________________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT INDEX_MISMATCH [high] instance:1.2.826.0.1.3680043.8.498.16411929104191200839450707963663472698 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.25302655172560751893509458652640060267', 'series_uid': '1.2.826.0.1.3680043.8.498.97230446576897513667398595018226748396', 'sop_uid': '1.2.826.0.1.3680043.8.498.16411929104191200839450707963663472698', 'diffs': [{'field': 'patients.patient_name', 'tag': '(0010,0010)', 'index_value': 'FAKE^NAME', 'baseline_value': 'TEST^PATIENT01'}], 'context': {'detected_at': '2026-11-12T23:22:38.723+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-12T23:22:38.474+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:38.474+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:38.456105+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT INDEX_MISMATCH [high] instance:1.2.826.0.1.3680043.8.498.42108856438342291078694458596904738186 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.34927234640836082159964264740748900692', 'series_uid': '1.2.826.0.1.3680043.8.498.10794982743445338751536176603246492633', 'sop_uid': '1.2.826.0.1.3680043.8.498.42108856438342291078694458596904738186', 'diffs': [{'field': 'patients.patient_name', 'tag': '(0010,0010)', 'index_value': 'FAKE^NAME', 'baseline_value': 'TEST^PATIENT01'}], 'context': {'detected_at': '2026-11-19T13:37:30.322+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-19T13:37:30.140+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:30.140+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:30.119932+00:00'}}
 ____________________ test_r16_n1_tampered_instance_blocked ____________________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.71878458760421159495040958175593175413 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.24006632744556952744936521087595598161', 'series_uid': '1.2.826.0.1.3680043.8.498.30535609059180002354364079953857643798', 'sop_uid': '1.2.826.0.1.3680043.8.498.71878458760421159495040958175593175413', 'baseline_pixel_sha256': '5c65e4bc232a061e59bd5d61fdc3b1349e397a3642bad5c117e2dfb49fe3a497', 'current_pixel_sha256': '4b37ed86dae9230161127b083fa0c283bced16cfc63ace54a2129c5e48318488', 'regions': [{'frame': 1, 'tiles_changed': 1, 'row_range': [64, 95], 'col_range': [0, 31]}], 'note': '', 'context': {'detected_at': '2026-11-12T23:22:43.017+00:00', 'last_recorded_access': {'seq': 18, 'ts_utc': '2026-11-12T23:22:42.952+00:00', 'event_type': 'DICOM_MOVE', 'actor': 'WS_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:22:42.682+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:22:42.905939+00:00'}}
-WARNING  pacs.alerts:alerts.py:88 ALERT RETRIEVE_BLOCKED [high] instance:1.2.826.0.1.3680043.8.498.71878458760421159495040958175593175413 {'sop_uid': '1.2.826.0.1.3680043.8.498.71878458760421159495040958175593175413', 'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.24006632744556952744936521087595598161', 'requester': 'WS_SIM_1', 'operation': 'C-MOVE', 'policy': 'block', 'sent': False, 'categories': ['PIXEL_CHANGED']}
+WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.54273177036181008751811966235719809716 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.11812696838805844767524728415609237383', 'series_uid': '1.2.826.0.1.3680043.8.498.53817503295563008805241695442839204631', 'sop_uid': '1.2.826.0.1.3680043.8.498.54273177036181008751811966235719809716', 'baseline_pixel_sha256': '5c65e4bc232a061e59bd5d61fdc3b1349e397a3642bad5c117e2dfb49fe3a497', 'current_pixel_sha256': '4b37ed86dae9230161127b083fa0c283bced16cfc63ace54a2129c5e48318488', 'regions': [{'frame': 1, 'tiles_changed': 1, 'row_range': [64, 95], 'col_range': [0, 31]}], 'note': '', 'context': {'detected_at': '2026-11-19T13:37:33.507+00:00', 'last_recorded_access': {'seq': 18, 'ts_utc': '2026-11-19T13:37:33.465+00:00', 'event_type': 'DICOM_MOVE', 'actor': 'WS_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:37:33.255+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:37:33.442107+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT RETRIEVE_BLOCKED [high] instance:1.2.826.0.1.3680043.8.498.54273177036181008751811966235719809716 {'sop_uid': '1.2.826.0.1.3680043.8.498.54273177036181008751811966235719809716', 'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.11812696838805844767524728415609237383', 'requester': 'WS_SIM_1', 'operation': 'C-MOVE', 'policy': 'block', 'sent': False, 'categories': ['PIXEL_CHANGED']}
 _________________________ test_r1_n1_wrong_called_ae __________________________
 ------------------------------ Captured log call ------------------------------
 WARNING  pacs.alerts:alerts.py:88 ALERT WRONG_CALLED_AE [low] peer:WS_SIM_1@127.0.0.1 {'calling_ae': 'WS_SIM_1', 'called_ae': 'WRONG_AE', 'ip': '127.0.0.1', 'reason': "被叫 AE 'WRONG_AE' 不是 'PACS_B'"}
@@ -212,17 +245,17 @@ ______________________ test_r10_n2_disabled_destination _______________________
 WARNING  pacs.alerts:alerts.py:88 ALERT UNKNOWN_MOVE_DESTINATION [high] dest:WS_SIM_2 {'requester': 'WS_SIM_1', 'ip': '127.0.0.1', 'destination': 'WS_SIM_2', 'reason': '目的地已停用'}
 ________________________ test_r5_n1_write_failure_a700 ________________________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT STORAGE_FAILURE [high] instance:1.2.826.0.1.3680043.8.498.37258812750760478767793775230347185281 {'stage': 'write', 'error': '[Errno 28] No space left on device (fault injection)', 'source_ae': 'CT_SIM_1'}
+WARNING  pacs.alerts:alerts.py:88 ALERT STORAGE_FAILURE [high] instance:1.2.826.0.1.3680043.8.498.41295610035635730640940644106663863107 {'stage': 'write', 'error': '[Errno 28] No space left on device (fault injection)', 'source_ae': 'CT_SIM_1'}
 _________________________ test_r5_n2_db_failure_c0ff __________________________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT STORAGE_FAILURE [high] instance:1.2.826.0.1.3680043.8.498.9056467313103018162996868622775772515 {'stage': 'db-commit', 'error': 'fault injection: commit failed', 'source_ae': 'CT_SIM_1'}
+WARNING  pacs.alerts:alerts.py:88 ALERT STORAGE_FAILURE [high] instance:1.2.826.0.1.3680043.8.498.49446083800068301497463575410420204024 {'stage': 'db-commit', 'error': 'fault injection: commit failed', 'source_ae': 'CT_SIM_1'}
 _____________________ test_r7_n1_uid_conflict_quarantined _____________________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT UID_CONFLICT [medium] instance:1.2.826.0.1.3680043.8.498.54269436664495028707295336060464146915 {'sop_uid': '1.2.826.0.1.3680043.8.498.54269436664495028707295336060464146915', 'source_ae': 'CT_SIM_1', 'quarantine_id': 1, 'pixel_changed': True, 'meta_changes': []}
+WARNING  pacs.alerts:alerts.py:88 ALERT UID_CONFLICT [medium] instance:1.2.826.0.1.3680043.8.498.96572552147822832886131507136848072380 {'sop_uid': '1.2.826.0.1.3680043.8.498.96572552147822832886131507136848072380', 'source_ae': 'CT_SIM_1', 'quarantine_id': 1, 'pixel_changed': True, 'meta_changes': []}
 _______________ test_r7_n2_damaged_stored_copy_no_false_success _______________
 ------------------------------ Captured log call ------------------------------
-WARNING  pacs.alerts:alerts.py:88 ALERT STORED_COPY_DAMAGED [high] instance:1.2.826.0.1.3680043.8.498.31723988624281630671082030172096504113 {'sop_uid': '1.2.826.0.1.3680043.8.498.31723988624281630671082030172096504113', 'source_ae': 'CT_SIM_1', 'quarantine_id': 1, 'stored_copy_findings': ['PIXEL_CHANGED'], 'incoming_matches_baseline': True}
-WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.31723988624281630671082030172096504113 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.88938493573947772810354709428131288610', 'series_uid': '1.2.826.0.1.3680043.8.498.41587485817550361077079324102443654540', 'sop_uid': '1.2.826.0.1.3680043.8.498.31723988624281630671082030172096504113', 'baseline_pixel_sha256': '3f897a0f559886d4d2f12aed30e3df16654594d14dda053efc2b120f165f2736', 'current_pixel_sha256': '566c2feb2c2b90e9ab18833dd58cc300e71c786ba2dcad8e27c4ecb41721b474', 'regions': [{'frame': 1, 'tiles_changed': 1, 'row_range': [64, 95], 'col_range': [0, 31]}], 'note': '', 'context': {'detected_at': '2026-11-12T23:23:35.354+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-12T23:23:35.233+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-12T23:23:35.232+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-12T23:23:35.265330+00:00'}}
+WARNING  pacs.alerts:alerts.py:88 ALERT STORED_COPY_DAMAGED [high] instance:1.2.826.0.1.3680043.8.498.69807591583137491319440442817362735150 {'sop_uid': '1.2.826.0.1.3680043.8.498.69807591583137491319440442817362735150', 'source_ae': 'CT_SIM_1', 'quarantine_id': 1, 'stored_copy_findings': ['PIXEL_CHANGED'], 'incoming_matches_baseline': True}
+WARNING  pacs.alerts:alerts.py:88 ALERT PIXEL_CHANGED [high] instance:1.2.826.0.1.3680043.8.498.69807591583137491319440442817362735150 {'patient_id': 'SYN0001', 'study_uid': '1.2.826.0.1.3680043.8.498.32254760742871164333877592259572368207', 'series_uid': '1.2.826.0.1.3680043.8.498.92570588640094688203321630505221648367', 'sop_uid': '1.2.826.0.1.3680043.8.498.69807591583137491319440442817362735150', 'baseline_pixel_sha256': '3f897a0f559886d4d2f12aed30e3df16654594d14dda053efc2b120f165f2736', 'current_pixel_sha256': '566c2feb2c2b90e9ab18833dd58cc300e71c786ba2dcad8e27c4ecb41721b474', 'regions': [{'frame': 1, 'tiles_changed': 1, 'row_range': [64, 95], 'col_range': [0, 31]}], 'note': '', 'context': {'detected_at': '2026-11-19T13:38:08.990+00:00', 'last_recorded_access': {'seq': 11, 'ts_utc': '2026-11-19T13:38:08.928+00:00', 'event_type': 'STORE_ACCEPTED', 'actor': 'CT_SIM_1', 'actor_ip': '127.0.0.1'}, 'received_at': '2026-11-19T13:38:08.928+00:00', 'source_ae': 'CT_SIM_1', 'file_mtime_untrusted': '2026-11-19T13:38:08.953168+00:00'}}
 _____________________ test_r19_n1_orphan_file_quarantined _____________________
 ------------------------------ Captured log call ------------------------------
 WARNING  pacs.alerts:alerts.py:88 ALERT ORPHAN_FILE [medium] file:2026/11/12/planted.dcm {'original_rel_path': '2026/11/12/planted.dcm', 'quarantine_id': 1}
@@ -250,9 +283,16 @@ PASSED tests/test_docs_consistency.py::test_doc_status_codes_match_code
 PASSED tests/test_docs_consistency.py::test_doc_implementation_uid_and_storage_list
 PASSED tests/test_docs_consistency.py::test_doc_transfer_syntax_order
 PASSED tests/test_docs_consistency.py::test_spec_scenarios_match_tests
+PASSED tests/test_gui_badges.py::test_r22_p1_severity_badges_colors
+PASSED tests/test_gui_badges.py::test_r22_n1_acknowledged_badge_not_alarm_colored
+PASSED tests/test_gui_badges.py::test_r23_p1_overview_counts_filter_and_tab_badge
+PASSED tests/test_gui_badges.py::test_r23_n1_empty_state_no_badge
+PASSED tests/test_gui_badges.py::test_r24_p1_category_outcome_state_badges
+PASSED tests/test_gui_badges.py::test_r24_n1_unknown_outcome_neutral
 PASSED tests/test_gui_smoke.py::test_r20_p1_all_tabs_render_with_data
 PASSED tests/test_gui_smoke.py::test_r20_n1_gui_rejects_invalid_peer
 PASSED tests/test_gui_smoke.py::test_r20_n2_audit_tab_read_only
+PASSED tests/test_gui_smoke.py::test_ui_theme_stylesheet_loaded
 PASSED tests/test_independent_review_fixes.py::test_r14_n2_corrupt_or_missing_baseline_reported_not_aborting
 PASSED tests/test_independent_review_fixes.py::test_r15_n5_single_instance_error_isolated
 PASSED tests/test_independent_review_fixes.py::test_r16_n2_corrupt_baseline_blocked_on_retrieve
@@ -311,6 +351,9 @@ PASSED tests/test_net_store.py::test_r13_p1_resend_after_abort
 PASSED tests/test_net_store.py::test_r19_p1_restart_persists
 PASSED tests/test_net_store.py::test_r19_n1_orphan_file_quarantined
 PASSED tests/test_net_store.py::test_r5_p2_endoscopy_and_secondary_capture
+PASSED tests/test_unit_badges.py::test_badge_palette_contrast
+PASSED tests/test_unit_badges.py::test_contrast_ratio_reference_values
+PASSED tests/test_unit_badges.py::test_badge_kind_mappings
 PASSED tests/test_unit_core.py::test_config_roundtrip
 PASSED tests/test_unit_core.py::test_schema_created
 PASSED tests/test_unit_core.py::test_r4_n1_invalid_ae_title[AAAAAAAAAAAAAAAAA]
@@ -325,4 +368,4 @@ PASSED tests/test_unit_core.py::test_audit_gap_detected
 PASSED tests/test_unit_core.py::test_alert_aggregation_window
 PASSED tests/test_unit_core.py::test_match_value_rules
 PASSED tests/test_unit_core.py::test_meta_and_tile_diff
-======================= 91 passed in 166.62s (0:02:46) ========================
+======================= 101 passed in 104.32s (0:01:44) =======================

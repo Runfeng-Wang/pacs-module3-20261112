@@ -6,12 +6,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import sys
+from importlib import resources
 from pathlib import Path
 
 import numpy as np
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QColor, QImage, QPixmap
+from PyQt5.QtCore import QEvent, QObject, QRectF, QSize, Qt, QTimer
+from PyQt5.QtGui import QColor, QFont, QIcon, QImage, QPainter, QPixmap
 from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QFileDialog, QFormLayout,
                              QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
                              QMainWindow, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
@@ -19,9 +21,88 @@ from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QFileDi
                              QWidget)
 
 from ..config import PacsConfig
+from .badges import (KIND_ROLE, PALETTE, STRIP_ROLE, BadgeDelegate, kind_for_category,
+                     kind_for_enabled, kind_for_outcome, kind_for_severity, severity_label)
+
+SEVERITY_ORDER = ("high", "medium", "low")
+CHIPS = (("high", "高"), ("medium", "中"), ("low", "低"), ("ack", "已确认"))
+
+
+def count_badge_icon(count: int, kind: str) -> QIcon:
+    """标签页上的圆形计数徽标（颜色取最高级别）；count=0 返回空图标。"""
+    if count <= 0:
+        return QIcon()
+    text = "99+" if count > 99 else str(count)
+    size = 22 if len(text) < 3 else 28
+    pm = QPixmap(size, 18)
+    pm.fill(Qt.transparent)
+    p = QPainter(pm)
+    p.setRenderHint(QPainter.Antialiasing, True)
+    p.setPen(Qt.NoPen)
+    p.setBrush(QColor(PALETTE[kind].dot))
+    p.drawRoundedRect(QRectF(0.5, 0.5, size - 1, 17), 8.5, 8.5)
+    f = QFont("Microsoft YaHei", 8)
+    f.setBold(True)
+    p.setFont(f)
+    p.setPen(QColor("#ffffff"))
+    p.drawText(QRectF(0, 0, size, 18), Qt.AlignCenter, text)
+    p.end()
+    return QIcon(pm)
+
+
+class _ViewportResize(QObject):
+    """让空状态提示始终铺满表格视口。"""
+
+    def __init__(self, label):
+        super().__init__(label)
+        self.label = label
+
+    def eventFilter(self, obj, ev):
+        if ev.type() == QEvent.Resize:
+            self.label.setGeometry(obj.rect())
+        return False
 from ..whitelist import ROLES, WhitelistError
 
+PRIMARY_BUTTONS = {"启动服务", "新增", "保存修改", "全量核查", "确认选中告警", "校验审计链"}
+DANGER_BUTTONS = {"停止服务", "停用", "移除条目"}
+UID_COLUMN_WIDTH = 240
+
+# 色值（polish-admin-console-style design 第 2 节）
+COLOR_ERROR_TEXT = "#c62828"
+COLOR_OK_TEXT = "#1a7f37"
+
 TABS = ["服务状态", "白名单", "影像库", "完整性核查", "告警", "审计"]
+LOG = logging.getLogger("pacs.gui")
+
+
+def load_stylesheet() -> str:
+    """读取随包分发的 style.qss；读取失败返回空串（保持 Qt 默认外观）。"""
+    try:
+        return resources.files("pacs_server.gui").joinpath("style.qss").read_text(encoding="utf-8")
+    except Exception:  # noqa: BLE001
+        LOG.exception("无法读取 style.qss，使用 Qt 默认外观")
+        return ""
+
+
+def apply_theme(app: QApplication) -> bool:
+    """应用控制台主题：字体 + 全局样式表。返回样式表是否成功加载。"""
+    if sys.platform == "win32":
+        from PyQt5.QtGui import QFont
+        app.setFont(QFont("Microsoft YaHei", 9))
+    qss = load_stylesheet()
+    if qss:
+        app.setStyleSheet(qss)
+    return bool(qss)
+
+
+def _button(text: str) -> QPushButton:
+    """按钮只多一个样式属性 role（primary / danger），文字与信号连接不变。"""
+    b = QPushButton(text)
+    if text in PRIMARY_BUTTONS:
+        b.setProperty("role", "primary")
+    elif text in DANGER_BUTTONS:
+        b.setProperty("role", "danger")
+    return b
 
 
 def _table(headers: list[str]) -> QTableWidget:
@@ -33,15 +114,42 @@ def _table(headers: list[str]) -> QTableWidget:
     t.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
     t.horizontalHeader().setStretchLastSection(True)
     t.verticalHeader().setVisible(False)
+    t.verticalHeader().setDefaultSectionSize(26)
+    t.setAlternatingRowColors(True)
+    t.setTextElideMode(Qt.ElideMiddle)
+    t.setWordWrap(False)
+    t.setShowGrid(False)
+    t.setItemDelegate(BadgeDelegate(t))   # 有徽章数据的单元格画成胶囊，其余照常绘制
+    hdr_font = t.horizontalHeader().font()
+    hdr_font.setBold(True)
+    t.horizontalHeader().setFont(hdr_font)
+    # 长 UID 列（含装实例 UID 的“对象”列）：固定可拖动宽度 + 中间省略，避免撑宽表格（全文见 tooltip）
+    for c, h in enumerate(headers):
+        if ("UID" in h or h == "对象") and c != len(headers) - 1:
+            t.horizontalHeader().setSectionResizeMode(c, QHeaderView.Interactive)
+            t.horizontalHeader().resizeSection(c, UID_COLUMN_WIDTH)
     return t
 
 
-def _fill(t: QTableWidget, rows: list[list], colors: list | None = None):
+def _fill(t: QTableWidget, rows: list[list], colors: list | None = None,
+          kinds: dict[int, list] | None = None, strips: list | None = None):
+    """填表。kinds = {列: [每行徽章种类]} 写入 KIND_ROLE；strips = [每行色条种类] 写入第 0 列 STRIP_ROLE。
+
+    某一行一旦有徽章或色条，就不再设整行底色（级别由徽章与色条表达，表格沿用斑马纹）。
+    """
     t.setRowCount(len(rows))
     for r, row in enumerate(rows):
+        badge_row = bool(strips and strips[r]) or any(
+            col_kinds[r] for col_kinds in (kinds or {}).values())
         for c, v in enumerate(row):
-            item = QTableWidgetItem("" if v is None else str(v))
-            if colors and colors[r]:
+            text = "" if v is None else str(v)
+            item = QTableWidgetItem(text)
+            item.setToolTip(text)
+            if kinds and c in kinds and kinds[c][r]:
+                item.setData(KIND_ROLE, kinds[c][r])
+            if c == 0 and strips and strips[r]:
+                item.setData(STRIP_ROLE, strips[r])
+            if colors and colors[r] and not badge_row:
                 item.setBackground(QColor(colors[r]))
             t.setItem(r, c, item)
 
@@ -92,6 +200,7 @@ class ConsoleWindow(QMainWindow):
         self.setWindowTitle(f"PACS B 管理控制台（实验原型）— {svc.config.runtime_dir}")
         self.resize(1200, 760)
         self.tabs = QTabWidget()
+        self.tabs.setIconSize(QSize(28, 18))   # 标签页计数徽标按原尺寸显示，不被压到 16 px
         self.setCentralWidget(self.tabs)
         self.operator = QLineEdit(operator)
         self._build_status()
@@ -121,17 +230,26 @@ class ConsoleWindow(QMainWindow):
                 ("series", "序列"), ("instances", "实例"), ("open_alerts", "未处理告警"),
                 ("audit_head", "审计链头"), ("audit_anchor_ok", "审计锚点正常")]
         for i, (k, label) in enumerate(keys):
-            grid.addWidget(QLabel(label + "："), i, 0)
+            key = QLabel(label)
+            key.setProperty("role", "key")
+            key.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            grid.addWidget(key, i, 0)
             lab = QLabel("-")
+            lab.setProperty("role", "value")
             lab.setTextInteractionFlags(Qt.TextSelectableByMouse)
             grid.addWidget(lab, i, 1)
             self.status_labels[k] = lab
+        grid.setHorizontalSpacing(18)
+        grid.setVerticalSpacing(6)
+        grid.setColumnStretch(0, 0)
+        grid.setColumnStretch(1, 0)
+        grid.setColumnStretch(2, 1)   # 第三列吸收拉伸，键值紧凑靠左
         lay.addWidget(box)
         row = QHBoxLayout()
         row.addWidget(QLabel("操作员（只记录、不认证）："))
         row.addWidget(self.operator)
-        self.btn_start = QPushButton("启动服务")
-        self.btn_stop = QPushButton("停止服务")
+        self.btn_start = _button("启动服务")
+        self.btn_stop = _button("停止服务")
         self.btn_start.clicked.connect(self.start_service)
         self.btn_stop.clicked.connect(self.stop_service)
         row.addWidget(self.btn_start)
@@ -157,10 +275,14 @@ class ConsoleWindow(QMainWindow):
             v = st.get(k)
             lab.setText("是" if v is True else "否" if v is False else str(v))
         self.status_labels["audit_anchor_ok"].setStyleSheet(
-            "" if st.get("audit_anchor_ok", True) else "color: #b00020; font-weight: bold")
+            "" if st.get("audit_anchor_ok", True) else f"color: {COLOR_ERROR_TEXT}; font-weight: bold")
         self.status_labels["open_alerts"].setStyleSheet(
-            "color: #b00020; font-weight: bold" if st["open_alerts"] else "")
-        self.tabs.setTabText(4, f"告警 ({st['open_alerts']})" if st["open_alerts"] else "告警")
+            f"color: {COLOR_ERROR_TEXT}; font-weight: bold" if st["open_alerts"] else "")
+        self.tabs.setTabText(4, TABS[4])
+        open_sev = {a["severity"] for a in self.svc.alerts.list("open")}
+        top = next((k for k in SEVERITY_ORDER if k in open_sev), "low")
+        self._tab_badge = (st["open_alerts"], top if st["open_alerts"] else None)
+        self.tabs.setTabIcon(4, count_badge_icon(st["open_alerts"], top))
 
     # ---------------- 白名单 ----------------
     def _build_peers(self):
@@ -188,7 +310,7 @@ class ConsoleWindow(QMainWindow):
         for text, fn in (("新增", self.peer_add), ("保存修改", self.peer_update),
                          ("启用", lambda: self.peer_enable(True)),
                          ("停用", lambda: self.peer_enable(False)), ("移除条目", self.peer_remove)):
-            b = QPushButton(text)
+            b = _button(text)
             b.clicked.connect(fn)
             btns.addWidget(b)
         lay.addLayout(btns)
@@ -206,7 +328,7 @@ class ConsoleWindow(QMainWindow):
 
     def _peer_msg(self, text: str, ok: bool):
         self.peer_msg.setText(text)
-        self.peer_msg.setStyleSheet("color: #1b5e20" if ok else "color: #b00020; font-weight: bold")
+        self.peer_msg.setStyleSheet(f"color: {COLOR_OK_TEXT}" if ok else f"color: {COLOR_ERROR_TEXT}; font-weight: bold")
 
     def peer_add(self):
         f = self._peer_form()
@@ -259,9 +381,10 @@ class ConsoleWindow(QMainWindow):
 
     def refresh_peers(self):
         peers = self.svc.whitelist.list()
+        states = [kind_for_enabled(p.enabled) for p in peers]
         _fill(self.peer_table, [[p.ae_title, p.host, p.port or "", ",".join(p.roles),
-                                 "是" if p.enabled else "否", p.description] for p in peers],
-              [None if p.enabled else "#eeeeee" for p in peers])
+                                 text, p.description] for p, (_, text) in zip(peers, states)],
+              kinds={4: [k for k, _ in states]})
 
     # ---------------- 影像库 ----------------
     def _build_library(self):
@@ -359,7 +482,7 @@ class ConsoleWindow(QMainWindow):
         w = QWidget()
         lay = QVBoxLayout(w)
         row = QHBoxLayout()
-        b_all = QPushButton("全量核查")
+        b_all = _button("全量核查")
         b_all.clicked.connect(lambda: self.run_verify(None))
         b_sel = QPushButton("核查影像库中选中的检查")
         b_sel.clicked.connect(self.verify_selected)
@@ -391,7 +514,7 @@ class ConsoleWindow(QMainWindow):
             d = {k: v for k, v in f["details"].items() if k != "context"}
             rows.append([f["category"], f["patient_id"], f["study_uid"], f["sop_uid"],
                          json.dumps(d, ensure_ascii=False, default=str)[:300]])
-        _fill(self.verify_table, rows, ["#ffe0e0"] * len(rows))
+        _fill(self.verify_table, rows, kinds={0: [kind_for_category(r[0]) for r in rows]})
         self.refresh_alerts()
         self.refresh_status()
         return rep
@@ -400,10 +523,28 @@ class ConsoleWindow(QMainWindow):
     def _build_alerts(self):
         w = QWidget()
         lay = QVBoxLayout(w)
+        chips = QHBoxLayout()
+        chips.addWidget(QLabel("按级别筛选："))
+        self.alert_chips: dict[str, QPushButton] = {}
+        for key, label in CHIPS:
+            b = QPushButton(f"{label} 0")
+            b.setCheckable(True)
+            b.setProperty("role", "chip")
+            b.setProperty("severity", key)
+            b.clicked.connect(lambda _=False, k=key: self.toggle_alert_filter(k))
+            chips.addWidget(b)
+            self.alert_chips[key] = b
+        chips.addStretch(1)
+        lay.addLayout(chips)
+        self._alert_filter: str | None = None
         self.alert_table = _table(["ID", "首次时间", "级别", "类型", "对象", "次数", "状态", "建议处置"])
+        self.alert_empty = QLabel("当前没有告警", self.alert_table.viewport())
+        self.alert_empty.setAlignment(Qt.AlignCenter)
+        self.alert_empty.setProperty("role", "empty")
+        self.alert_table.viewport().installEventFilter(_ViewportResize(self.alert_empty))
         lay.addWidget(self.alert_table)
         row = QHBoxLayout()
-        b = QPushButton("确认选中告警")
+        b = _button("确认选中告警")
         b.clicked.connect(self.ack_selected)
         row.addWidget(b)
         self.alert_detail = QTextEdit()
@@ -413,13 +554,46 @@ class ConsoleWindow(QMainWindow):
         lay.addWidget(self.alert_detail)
         self.tabs.addTab(w, TABS[4])
 
+    @staticmethod
+    def _alert_bucket(a) -> str:
+        return "ack" if a["status"] != "open" else (
+            a["severity"] if a["severity"] in SEVERITY_ORDER else "low")
+
     def refresh_alerts(self):
         rows = self.svc.alerts.list()
         self._alert_rows = rows
-        sev = {"high": "#ffcdd2", "medium": "#fff3c4", "low": None}
-        _fill(self.alert_table, [[a["id"], a["created_at"], a["severity"], a["type"], a["subject"],
-                                  a["count"], a["status"], a["suggestion"]] for a in rows],
-              [sev.get(a["severity"]) if a["status"] == "open" else "#eeeeee" for a in rows])
+        acked = [a["status"] != "open" for a in rows]
+        kinds = [kind_for_severity(a["severity"], ack) for a, ack in zip(rows, acked)]
+        _fill(self.alert_table,
+              [[a["id"], a["created_at"], severity_label(a["severity"], ack), a["type"],
+                a["subject"], a["count"], a["status"], a["suggestion"]]
+               for a, ack in zip(rows, acked)],
+              kinds={2: kinds},
+              strips=[None if ack else k for k, ack in zip(kinds, acked)])
+        counts = {key: 0 for key, _ in CHIPS}
+        for a in rows:
+            counts[self._alert_bucket(a)] += 1
+        for key, label in CHIPS:
+            self.alert_chips[key].setText(f"{label} {counts[key]}")
+        self._alert_counts = counts
+        self.alert_empty.setGeometry(self.alert_table.viewport().rect())
+        self.alert_empty.setVisible(not rows)
+        self._apply_alert_filter()
+
+    def toggle_alert_filter(self, key: str):
+        """单选筛选：点已选中的胶囊则取消筛选。"""
+        self._alert_filter = None if self._alert_filter == key else key
+        self._apply_alert_filter()
+
+    def _apply_alert_filter(self):
+        for key, b in self.alert_chips.items():
+            b.setChecked(key == self._alert_filter)
+        for r, a in enumerate(getattr(self, "_alert_rows", [])):
+            self.alert_table.setRowHidden(
+                r, self._alert_filter is not None and self._alert_bucket(a) != self._alert_filter)
+
+    def visible_alert_rows(self) -> list[int]:
+        return [r for r in range(self.alert_table.rowCount()) if not self.alert_table.isRowHidden(r)]
 
     def _alert_selected(self):
         r = self.alert_table.currentRow()
@@ -442,7 +616,7 @@ class ConsoleWindow(QMainWindow):
         row = QHBoxLayout()
         for text, fn in (("刷新", self.refresh_audit), ("校验审计链", self.verify_audit),
                          ("导出 CSV", self.export_audit)):
-            b = QPushButton(text)
+            b = _button(text)
             b.clicked.connect(fn)
             row.addWidget(b)
         lay.addLayout(row)
@@ -457,14 +631,15 @@ class ConsoleWindow(QMainWindow):
     def refresh_audit(self):
         rows = self.svc.audit.recent(300)
         _fill(self.audit_table, [[r["seq"], r["ts_local"], r["event_type"], r["actor"], r["actor_ip"],
-                                  r["target"], r["outcome"], r["details_json"][:200]] for r in rows])
+                                  r["target"], r["outcome"], r["details_json"][:200]] for r in rows],
+              kinds={6: [kind_for_outcome(r["outcome"]) for r in rows]})
 
     def verify_audit(self):
         rep = self.svc.verify_audit(operator=self.op())
         self.audit_msg.setText(
             (f"审计链完整：{rep.entries} 条，链头 {rep.head_seq}:{rep.head_hash}" if rep.ok else
              "审计链校验失败：" + "；".join(rep.problems[:3])))
-        self.audit_msg.setStyleSheet("" if rep.ok else "color: #b00020; font-weight: bold")
+        self.audit_msg.setStyleSheet("" if rep.ok else f"color: {COLOR_ERROR_TEXT}; font-weight: bold")
         self.refresh_audit()
         return rep
 
@@ -492,9 +667,7 @@ class ConsoleWindow(QMainWindow):
 def run_gui(runtime: Path, autostart: bool = False) -> int:
     from ..service import PacsService
     app = QApplication.instance() or QApplication(sys.argv)
-    if sys.platform == "win32":
-        from PyQt5.QtGui import QFont
-        app.setFont(QFont("Microsoft YaHei", 9))
+    apply_theme(app)
     svc = PacsService(PacsConfig.load(runtime))
     win = ConsoleWindow(svc)
     if autostart:

@@ -92,7 +92,8 @@ DCMTK 不在 `..\..\tools\dcmtk\dcmtk-3.7.1-win64-dynamic\bin` 时，相应用�
 ## 6. 目录结构
 
 ```
-openspec/                      OpenSpec 规格：changes/add-pacs-image-server/{proposal,design,tasks}.md + specs/（7 个 capability）
+openspec/                      OpenSpec：specs/ 为正式规格库（7 个 capability，R1–R24，下一次修改的基线）；
+                               changes/archive/ 为已归档的 3 个 change（2026-11-19 归档）
 src/pacs_server/
   netserver.py                 DICOM 网络层：PacsACSE 准入、按角色过滤上下文、ECHO/STORE/FIND/MOVE/GET 处理器
   store.py                     入库流水线（成功语义、重复 / 冲突、隔离、启动对账）
@@ -114,4 +115,4 @@ docs/
   templates/                   个人贡献表、项目小结（占位，需用户填写）
 ```
 
-需求、规格与测试的追溯关系：需求定义文档中的 R1–R21 对应 `openspec/.../specs/*/spec.md` 里同编号的 Requirement，每个 Scenario 的 TC 编号就是 `tests/` 中 docstring 的编号，`docs/testing/test-report.md` 第 3 节给出覆盖矩阵。
+需求、规格与测试的追溯关系：需求定义文档中的 R1–R24 对应 `openspec/specs/*/spec.md` 里同编号的 Requirement，每个 Scenario 的 TC 编号就是 `tests/` 中 docstring 的编号，`docs/testing/test-report.md` 第 3 节给出覆盖矩阵。

@@ -14,4 +14,4 @@
 
 这个复现里锚点从关联建立时就开始失败，所以走的是“降级预先拒绝”路径。“提交后锚点失败 → 补偿撤销”的路径由 TC-R5-N3 专门覆盖（只让 STORE_ACCEPTED 的锚点写入失败）。
 
-修复设计见 `openspec/changes/add-pacs-image-server/design.md` 的 D-L、D-M；回归用例见 `tests/test_independent_review_fixes.py`：TC-R14-N2、TC-R15-N5、TC-R16-N2、TC-R5-N3、TC-R5-N4、TC-R18-N4。
+修复设计见 `openspec/changes/archive/2026-11-19-add-pacs-image-server/design.md`（2026-11-19 归档） 的 D-L、D-M；回归用例见 `tests/test_independent_review_fixes.py`：TC-R14-N2、TC-R15-N5、TC-R16-N2、TC-R5-N3、TC-R5-N4、TC-R18-N4。

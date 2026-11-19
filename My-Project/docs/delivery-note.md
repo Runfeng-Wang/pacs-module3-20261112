@@ -10,6 +10,6 @@
 - DCMTK 便携版放在 `work/tools/dcmtk`（项目之外），只用于本机互操作测试，**不随项目交付**。来源：
   `https://dicom.offis.de/download/dcmtk/current/bin/dcmtk-3.7.1-win64-dynamic.zip`，
   SHA-256 `a94ebcf1bff8bf62b29da867df8a9c903f8ec2fb7284aebb976b68c1369a192c`。
-- OpenSpec change `add-pacs-image-server` **未归档**（按用户要求）。
+- 2026-11-19 应用户要求，三个 change 已归档到 `openspec/changes/archive/`，其 spec delta 已合并进正式规格库 `openspec/specs/`（R1–R24），作为下一次修改的基线。
 - 最终 ZIP 由 Codex 独立核验后打包；Claude 没有生成 ZIP。
 - 学员号、姓名、组员、个人贡献没有填写，需要用户本人补全（见 `templates/`）。

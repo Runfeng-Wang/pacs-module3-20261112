@@ -13,7 +13,7 @@ if os.name == "nt":
 from PyQt5.QtWidgets import QApplication, QPushButton  # noqa: E402
 
 from conftest import store_all  # noqa: E402
-from pacs_server.gui.app import TABS, ConsoleWindow  # noqa: E402
+from pacs_server.gui.app import TABS, ConsoleWindow, apply_theme  # noqa: E402
 from pacs_server.sim import synth, tamper  # noqa: E402
 from pacs_server.sim.scu import ModalitySim  # noqa: E402
 
@@ -23,9 +23,8 @@ SHOTS = Path(__file__).resolve().parents[1] / "docs" / "evidence" / "screenshots
 
 @pytest.fixture(scope="module")
 def qapp():
-    from PyQt5.QtGui import QFont
     app = QApplication.instance() or QApplication([])
-    app.setFont(QFont("Microsoft YaHei", 9))
+    app._pacs_theme_loaded = apply_theme(app)   # 与 run_gui 相同的主题入口
     yield app
 
 
@@ -101,3 +100,16 @@ def test_r20_n2_audit_tab_read_only(console, actual):
     actual(f"buttons={texts} editTriggers={editable}")
     assert not any(k in t for t in texts for k in ("删除", "编辑", "修改", "清空"))
     assert editable == 0
+
+
+def test_ui_theme_stylesheet_loaded(console, qapp, actual):
+    """TC-UI-THEME-1 | 目标: 控制台主题样式表已加载（polish-admin-console-style） | 输入: 与 run_gui 相同的 apply_theme(app)；检查主按钮 / 警示按钮属性与表格斑马纹 | 期望: 样式表非空且含主色 #1f6feb；启动服务为 primary、停止服务为 danger；表格开启斑马纹与中间省略"""
+    from PyQt5.QtCore import Qt
+    win, _ = console
+    qss = qapp.styleSheet()
+    actual(f"loaded={qapp._pacs_theme_loaded} qss_len={len(qss)} primary_in_qss={'#1f6feb' in qss} "
+           f"start={win.btn_start.property('role')} stop={win.btn_stop.property('role')} "
+           f"alternating={win.alert_table.alternatingRowColors()} elide_middle={win.verify_table.textElideMode() == Qt.ElideMiddle}")
+    assert qapp._pacs_theme_loaded and qss and "#1f6feb" in qss
+    assert win.btn_start.property("role") == "primary" and win.btn_stop.property("role") == "danger"
+    assert win.alert_table.alternatingRowColors() and win.verify_table.textElideMode() == Qt.ElideMiddle

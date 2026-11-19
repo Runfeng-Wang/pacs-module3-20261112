@@ -10,7 +10,7 @@
 ## 关键决策与取舍
 〔待小组填写〕
 
-可参考：`../requirements-discussion/03-claude-round2-decisions.md` 中的 D1–D22，以及 `openspec/changes/add-pacs-image-server/design.md` 中的 D-A–D-K（例如：原样字节存储 vs 解码重存；调阅时默认阻断异常影像；白名单只做准入不做认证）。
+可参考：`../requirements-discussion/03-claude-round2-decisions.md` 中的 D1–D22，以及 `openspec/changes/archive/2026-11-19-add-pacs-image-server/design.md` 中的 D-A–D-K（例如：原样字节存储 vs 解码重存；调阅时默认阻断异常影像；白名单只做准入不做认证）。
 
 ## 经验教训
 〔待小组填写〕

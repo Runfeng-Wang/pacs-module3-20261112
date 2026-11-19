@@ -17,7 +17,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 EVIDENCE = {
-    "test_conformance": "E2", "test_gui_smoke": "E4", "test_unit_core": "E1",
+    "test_conformance": "E2", "test_gui_smoke": "E4", "test_gui_badges": "E4",
+    "test_unit_badges": "E1", "test_unit_core": "E1",
     "test_docs_consistency": "E1",
 }
 REQ_NAMES = {
@@ -28,6 +29,7 @@ REQ_NAMES = {
     "R14": "入库时建立受保护的基线", "R15": "完整性核查与分类报告", "R16": "调阅前校验与默认阻断",
     "R17": "异常告警与正常操作零误报", "R18": "哈希链审计与截断检测", "R19": "重启持久化与启动对账",
     "R20": "管理控制台与命令行", "R21": "按成文接口文档可对接",
+    "R22": "告警级别彩色徽章", "R23": "告警概览筛选与标签页徽标", "R24": "类别 / 结果 / 状态徽章",
 }
 
 

@@ -38,9 +38,14 @@ def test_doc_transfer_syntax_order(actual):
 
 
 def test_spec_scenarios_match_tests(actual):
-    """TC-DOC-4 | 目标: OpenSpec 场景编号与自动化测试一一对应，需求文档覆盖 R1–R21 | 输入: specs/*/spec.md 的 Scenario 编号、tests/ 的 docstring 编号、../模块三_需求定义文档.md | 期望: 每个 spec 场景都有同编号测试；每个 TC-R/CC 测试都在 spec 中；需求文档第 9、10 节包含 R1–R21"""
+    """TC-DOC-4 | 目标: OpenSpec 主规格（及进行中 change）的场景编号与自动化测试一一对应，需求文档覆盖 R1–R24 | 输入: specs/*/spec.md 的 Scenario 编号、tests/ 的 docstring 编号、../模块三_需求定义文档.md | 期望: 每个 spec 场景都有同编号测试；每个 TC-R/CC 测试都在 spec 中；需求文档第 9、10 节包含 R1–R24"""
     spec_ids = set()
-    for p in (ROOT / "openspec" / "changes" / "add-pacs-image-server" / "specs").rglob("spec.md"):
+    # 主规格库（已归档 change 合并后的基线）+ 仍在进行中的 change 的 delta（不含 archive/）
+    sources = list((ROOT / "openspec" / "specs").glob("*/spec.md")) + \
+        list((ROOT / "openspec" / "changes").glob("*/specs/**/spec.md"))
+    for p in sources:
+        if "archive" in p.relative_to(ROOT / "openspec").parts:
+            continue
         spec_ids |= set(re.findall(r"#### Scenario: (TC-[A-Z0-9-]+)", p.read_text(encoding="utf-8")))
     test_ids = set()
     for p in (ROOT / "tests").glob("test_*.py"):
@@ -48,7 +53,7 @@ def test_spec_scenarios_match_tests(actual):
     req_doc = (ROOT.parent / "模块三_需求定义文档.md").read_text(encoding="utf-8")
     sec9 = req_doc.split("## 9.")[1].split("## 10.")[0]
     sec10 = req_doc.split("## 10.")[1].split("## 11.")[0]
-    missing_req = [f"R{i}" for i in range(1, 22)
+    missing_req = [f"R{i}" for i in range(1, 25)
                    if f"| R{i} |" not in sec9 or not re.search(rf"TC-R{i}-|\(R{i}\)|（R{i}）", sec10)]
     actual(f"spec={len(spec_ids)} tests={len(test_ids)} spec_only={sorted(spec_ids - test_ids)} test_only={sorted(test_ids - spec_ids)} missing_in_req_doc={missing_req}")
     assert spec_ids == test_ids
