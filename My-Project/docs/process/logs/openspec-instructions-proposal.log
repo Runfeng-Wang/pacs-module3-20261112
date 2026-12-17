@@ -14,7 +14,7 @@ Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 </project_context>
 
 <output>
-Write to: C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\proposal.md
+Write to: %USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\proposal.md
 </output>
 
 <instruction>

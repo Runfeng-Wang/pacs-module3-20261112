@@ -1,7 +1,7 @@
 [project]
 name = "pacs-b-prototype"
 version = "0.1.0"
-description = "实验性 PACS 图像服务器原型（模块三项目 B）：DICOM C-ECHO/C-STORE/C-FIND/C-MOVE/C-GET SCP、白名单准入、完整性基线与告警审计"
+description = "实验性 PACS 图像服务器原型（模块三项目 B）：DICOM C-ECHO/C-STORE/C-FIND/C-MOVE/C-GET SCP、白名单准入、接收入库、查询调阅与 DICOM 通信日志"
 readme = "README.md"
 requires-python = ">=3.12,<3.14"
 dependencies = [

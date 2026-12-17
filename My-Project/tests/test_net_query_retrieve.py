@@ -1,9 +1,11 @@
 """R9–R11：C-FIND / C-MOVE / C-GET（真实 TCP，E2）。"""
 
-import pytest
-from pydicom.uid import CTImageStorage, VLEndoscopicImageStorage
+import hashlib
 
-from conftest import store_all
+import pytest
+from pydicom.uid import CTImageStorage, ImplicitVRLittleEndian, VLEndoscopicImageStorage
+
+from conftest import log_lines, store_all, wait_log
 from pacs_server.sim import synth
 from pacs_server.sim.scu import WorkstationSim, identifier
 
@@ -29,7 +31,12 @@ def ws(name="WS_SIM_1"):
 
 
 def baseline_ds_sha(svc, uid):
-    return svc.verifier.instance_row(uid)["dataset_sha256"]
+    return svc.instance_row(uid)["dataset_sha256"]
+
+
+def file_hashes(svc):
+    return {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in svc.config.store_dir.rglob("*.dcm")}
 
 
 def test_r9_p1_find_studies_by_patient_id(pacs, library, actual):
@@ -98,12 +105,11 @@ def test_r10_p1_move_study_counts_and_hashes(pacs, tmp_path, ws1, actual):
     actual(f"final=0x{out['final']:04X} completed={out['completed']} failed={out['failed']} received={len(ws1.received)} hash_mismatch={len(mism)}")
     assert out["final"] == 0 and out["completed"] == 100 and out["failed"] == 0
     assert len(ws1.received) == 100 and mism == []
-    res_audit = pacs.svc.audit.recent(50, "DICOM_MOVE_RESULT")
-    assert res_audit, "缺少 DICOM_MOVE_RESULT 审计"
+    assert wait_log(pacs.svc, "Sent C-MOVE-RSP", "completed=100", "failed=0", cat="dicom")
 
 
 def test_r10_n1_unknown_destination_no_outbound(pacs, library, monkeypatch, actual):
-    """TC-R10-N1 | 目标: 未登记目的地被拒且不外连 | 输入: WS_SIM_1 请求 C-MOVE 到未登记的 UNKNOWN_WS | 期望: 最终 0xA801，服务器未调用出站 associate，告警 UNKNOWN_MOVE_DESTINATION"""
+    """TC-R10-N1 | 目标: 未登记目的地被拒且不外连 | 输入: WS_SIM_1 请求 C-MOVE 到未登记的 UNKNOWN_WS | 期望: 最终 0xA801，服务器未调用出站 associate，运行日志有含 UNKNOWN_WS 的 WARNING"""
     calls = []
     orig = pacs.svc.dicom.ae.associate
     monkeypatch.setattr(pacs.svc.dicom.ae, "associate",
@@ -111,19 +117,21 @@ def test_r10_n1_unknown_destination_no_outbound(pacs, library, monkeypatch, actu
     _, out = ws().move(pacs.host, pacs.port,
                        identifier("STUDY", StudyInstanceUID=library["ct1"][0].study_uid),
                        "UNKNOWN_WS")
-    actual(f"final=0x{out['final']:04X} outbound_associate_calls={len(calls)} alerts={pacs.svc.alerts.count('open', 'UNKNOWN_MOVE_DESTINATION')}")
+    warn = log_lines(pacs.svc, "UNKNOWN_WS", "refused", level="WARNING")
+    actual(f"final=0x{out['final']:04X} outbound_associate_calls={len(calls)} warning_lines={len(warn)}")
     assert out["final"] == 0xA801 and calls == []
-    assert pacs.svc.alerts.count("open", "UNKNOWN_MOVE_DESTINATION") == 1
+    assert warn and "no outbound association was made" in warn[0]
 
 
 def test_r10_n2_disabled_destination(pacs, library, ws2, actual):
-    """TC-R10-N2 | 目标: 目的地停用后被拒 | 输入: 停用 WS_SIM_2 后，WS_SIM_1 请求 C-MOVE 到 WS_SIM_2 | 期望: 最终 0xA801，WS_SIM_2 未收到影像，告警 UNKNOWN_MOVE_DESTINATION"""
+    """TC-R10-N2 | 目标: 目的地停用后被拒 | 输入: 停用 WS_SIM_2 后，WS_SIM_1 请求 C-MOVE 到 WS_SIM_2 | 期望: 最终 0xA801，服务器未发起出站关联，WS_SIM_2 未收到影像"""
     pacs.svc.whitelist.set_enabled("WS_SIM_2", False, operator="pytest")
     _, out = ws().move(pacs.host, pacs.port,
                        identifier("STUDY", StudyInstanceUID=library["ct1"][0].study_uid), "WS_SIM_2")
-    actual(f"final=0x{out['final']:04X} ws2_received={len(ws2.received)}")
-    assert out["final"] == 0xA801 and len(ws2.received) == 0
-    assert pacs.svc.alerts.count("open", "UNKNOWN_MOVE_DESTINATION") == 1
+    outbound = log_lines(pacs.svc, "Outbound association", cat="dicom")
+    actual(f"final=0x{out['final']:04X} ws2_received={len(ws2.received)} outbound_lines={len(outbound)}")
+    assert out["final"] == 0xA801 and len(ws2.received) == 0 and outbound == []
+    assert log_lines(pacs.svc, "WS_SIM_2", "refused", level="WARNING")
 
 
 def test_r11_p1_get_series(pacs, tmp_path, actual):
@@ -138,6 +146,23 @@ def test_r11_p1_get_series(pacs, tmp_path, actual):
     mism = [u for u, r in rec.items() if r.dataset_sha256 != baseline_ds_sha(pacs.svc, u)]
     actual(f"final=0x{out['final']:04X} completed={out['completed']} received={len(rec)} hash_mismatch={len(mism)}")
     assert out["final"] == 0 and out["completed"] == 25 and len(rec) == 25 and mism == []
+
+
+def test_r11_p2_lossless_ts_conversion(pacs, library, actual):
+    """TC-R11-P2 | 目标: 为对端做无损传输语法转换 | 输入: 库内 Explicit VR LE 实例被只接受 Implicit VR LE 的工作站 C-GET | 期望: 成功；收到 Implicit 编码；像素字节哈希 = 库中 pixel_sha256；库内文件不变"""
+    st, d = library["ct1"]
+    before = file_hashes(pacs.svc)
+    _, out = ws("WS_SIM_2").get(pacs.host, pacs.port,
+                                identifier("STUDY", StudyInstanceUID=st.study_uid),
+                                [CTImageStorage], transfer_syntaxes=[ImplicitVRLittleEndian])
+    rec = out["received"]
+    px_ok = bool(rec) and all(r.pixel_sha256 == pacs.svc.instance_row(u)["pixel_sha256"]
+                              for u, r in rec.items())
+    tss = sorted({r.transfer_syntax for r in rec.values()})
+    unchanged = before == file_hashes(pacs.svc)
+    actual(f"final=0x{out['final']:04X} completed={out['completed']} ts={tss} pixel_equal={px_ok} files_unchanged={unchanged}")
+    assert out["final"] == 0 and out["completed"] == 5 and tss == [str(ImplicitVRLittleEndian)]
+    assert px_ok and unchanged
 
 
 def test_r11_n1_get_without_scp_role(pacs, library, actual):

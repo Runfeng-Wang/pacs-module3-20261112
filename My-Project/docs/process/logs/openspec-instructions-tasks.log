@@ -22,17 +22,17 @@ Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 Read the current contents of these files before creating this artifact (re-read them from disk even if you saw them earlier - they may have been edited):
 
 <dependency id="specs" status="missing">
-  <path>C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\specs\**\*.md</path>
+  <path>%USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\specs\**\*.md</path>
   <description>Detailed specifications for the change</description>
 </dependency>
 <dependency id="design" status="missing">
-  <path>C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\design.md</path>
+  <path>%USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\design.md</path>
   <description>Technical design document with implementation details</description>
 </dependency>
 </dependencies>
 
 <output>
-Write to: C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\tasks.md
+Write to: %USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\tasks.md
 </output>
 
 <instruction>

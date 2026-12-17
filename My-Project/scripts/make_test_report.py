@@ -21,15 +21,16 @@ EVIDENCE = {
     "test_unit_badges": "E1", "test_unit_core": "E1",
     "test_docs_consistency": "E1",
 }
+# 当前生效的需求（2026-12-16：reduce-scope-week11-review 删除 R14–R18、R22、R23；add-dicom-comm-log 新增 R25–R28）
 REQ_NAMES = {
-    "R1": "已登记对端连通性验证", "R2": "白名单准入", "R3": "按角色授权服务", "R4": "白名单在线维护",
-    "R5": "持久化后才确认成功", "R6": "入库校验与层级一致性", "R7": "重复实例与 UID 冲突",
-    "R8": "按患者/检查/序列/实例组织", "R9": "C-FIND 分层查询", "R10": "C-MOVE 推送到已登记目的地",
-    "R11": "C-GET 同关联取回", "R12": "并发接收与并发调阅", "R13": "传输中断不算事故",
-    "R14": "入库时建立受保护的基线", "R15": "完整性核查与分类报告", "R16": "调阅前校验与默认阻断",
-    "R17": "异常告警与正常操作零误报", "R18": "哈希链审计与截断检测", "R19": "重启持久化与启动对账",
-    "R20": "管理控制台与命令行", "R21": "按成文接口文档可对接",
-    "R22": "告警级别彩色徽章", "R23": "告警概览筛选与标签页徽标", "R24": "类别 / 结果 / 状态徽章",
+    "R1": "已登记对端的连通性验证", "R2": "白名单准入与拒绝日志", "R3": "按角色授权服务",
+    "R4": "白名单在线维护", "R5": "落盘并提交索引后才确认成功", "R6": "入库校验与层级一致性",
+    "R7": "重复实例按哈希判定与 UID 冲突隔离", "R8": "患者—检查—序列—实例层级组织",
+    "R9": "C-FIND 分层查询", "R10": "C-MOVE 推送到已登记目的地", "R11": "C-GET 在同一关联内取回",
+    "R12": "并发接收与并发调阅", "R13": "传输中断只记日志", "R19": "重启持久化与启动对账",
+    "R20": "精简后的管理控制台与命令行", "R21": "按成文接口文档可对接", "R24": "白名单状态徽章",
+    "R25": "关联建立与协商的通信日志", "R26": "DIMSE 操作的通信日志", "R27": "日志级别开关与查看",
+    "R28": "通信日志导出",
 }
 
 
@@ -78,7 +79,22 @@ def tool_versions() -> dict:
     return v
 
 
+def redact_file(path: Path) -> None:
+    """原始日志不保留本机用户目录、用户名与主机名（隐私）：替换为 %USERPROFILE% / %USERNAME% / (redacted)。"""
+    if not path.exists():
+        return
+    text = path.read_text(encoding="utf-8", errors="replace")
+    home = str(Path.home())
+    for form in (home.replace("\\", "\\\\"), home, home.replace("\\", "/")):
+        text = text.replace(form, "%USERPROFILE%")
+    text = text.replace(f"pytest-of-{Path.home().name}", "pytest-of-%USERNAME%")
+    text = re.sub(r'hostname="[^"]*"', 'hostname="(redacted)"', text)
+    path.write_text(text, encoding="utf-8")
+
+
 def main(junit: Path, out: Path) -> int:
+    redact_file(junit)
+    redact_file(junit.with_name("pytest-full.log"))
     tree = ET.parse(junit)
     cases = []
     for tc in tree.iter("testcase"):
@@ -98,6 +114,8 @@ def main(junit: Path, out: Path) -> int:
         ev = EVIDENCE.get(mod, "E2")
         if mod == "test_conformance" and "dcmtk" in name:
             ev = "E3"
+        if mod == "test_comm_log" and d["id"].startswith("TC-U-LOG-") and d["id"] != "TC-U-LOG-1":
+            ev = "E1"      # 解析 / 状态码映射的纯函数用例；TC-U-LOG-1 走真实 TCP + 命令行
         cases.append({"id": tcid, "goal": d["goal"], "input": d["input"], "expect": d["expect"],
                       "actual": props.get("actual", "") + (f"（{detail}）" if detail else ""),
                       "status": status, "time": float(tc.get("time", 0)), "module": mod,
@@ -117,9 +135,13 @@ def main(junit: Path, out: Path) -> int:
         "",
         "**证据级别**：E1 = 单元 / 核心函数；E2 = pynetdicom 真实 TCP 回环（同一库两端）；"
         "E3 = DCMTK 3.7.1 独立实现回环；E4 = PyQt5 离屏自动化冒烟。"
-        "**H（真人操作验收）与 X（跨组跨主机联调）均未执行**，本报告不包含这两类结论。",
+        "**H（真人操作）只做了服务状态页的目视核对（2026-12-16，见 `docs/testing/human-gui-acceptance.md`）；X（跨组跨主机联调）未执行。**本报告的用例结论全部来自自动化测试。",
         "",
-        "“实际”一列是测试运行时程序记录的观测值；“结论”取自 pytest 的判定。所有数据都是合成数据，对端都运行在 127.0.0.1。",
+        "“实际”一列是测试运行时程序记录的观测值；“结论”取自 pytest 的判定。所有数据都是合成数据，对端都运行在 127.0.0.1。"
+        "日志与本报告中的本机用户目录已替换为 `%USERPROFILE%`。",
+        "",
+        "范围：2026-12-16 按 week11 需求评审删除完整性核查、告警、审计（R14–R18、R22、R23），"
+        "并新增 DICOM 通信日志（R25–R28）。精简前的测试记录保留在 `docs/testing/history/`。",
         "",
         "## 1. 系统测试（按需求编号）",
         "",
@@ -146,15 +168,18 @@ def main(junit: Path, out: Path) -> int:
         L.append(f"| {r} | {nm} | {', '.join(pos) or '—'} | {', '.join(neg) or '—'} | "
                  f"{'是' if ok else '否'} |")
     L += ["", "## 4. 未执行的验证（如实列出）", "",
-          "- **H 真人 GUI 验收**：未执行。离屏截图（`docs/evidence/screenshots/`）只证明页面能渲染数据，不代表可用性验收。",
+          "- **H 真人 GUI 检查**：只做了一部分。2026-12-16 用户在真实窗口核对了服务状态页（10 项与预期一致，并反映文字观感欠佳，本期不改），记录见 `docs/testing/human-gui-acceptance.md`。其余三页与操作流程没有真人检查；离屏截图（`docs/evidence/screenshots/`）只证明页面能渲染数据，不代表可用性验收。",
           "- **X 跨组联调**：未执行。A / C 组的真实对端不存在；协议与模板见 `docs/interface/cross-group-integration-plan.md`。",
           "- **医院真实负载**：并发阈值是实验参数（TC-CC1-P1），不是医院 SLA。",
           "",
-          "## 5. 独立复核后修复",
+          "- **Orthanc 互通不在 pytest 内**：自动化测试的对端独立实现是 DCMTK 3.7.1（不依赖另行下载的程序）。"
+          "以 Orthanc 1.13.1 为对端的 11 个场景（C-ECHO、关联拒绝、C-STORE、C-FIND、C-MOVE、C-GET）由 "
+          "`scripts/run_comm_scenarios.py` 单独在本机回环中运行，结果与两端日志见提交包 `通信日志/场景索引.md`。",
           "",
-          "Codex 独立复核实际复现了 2 个异常处理问题（基线 JSON 损坏时核查中断；提交后锚点写入失败时索引指向不存在的文件）。"
-          "修复后新增回归用例 TC-R14-N2、TC-R15-N5、TC-R16-N2、TC-R5-N3、TC-R5-N4、TC-R18-N4（`tests/test_independent_review_fixes.py`）。"
-          "修复前 / 后的复现结果见 `docs/process/independent-review/`；复核前的测试记录保留在 `docs/testing/history/run1-before-independent-review/`。",
+          "## 5. 历史说明",
+          "",
+          "2026-11-12 的 Codex 独立复核针对的是精简前版本（含完整性核查与审计锚点），复核记录在 `docs/process/independent-review/`，"
+          "当时的回归用例随相关功能在 2026-12-16 一并删除。复核前的测试记录保留在 `docs/testing/history/run1-before-independent-review/`。",
           ""]
     out.write_text("\n".join(L), encoding="utf-8")
     print(f"wrote {out}: {total} cases {dict(by)}")

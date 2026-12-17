@@ -1,52 +1,46 @@
-$ pacs  --help
-exit=0 lines=25
+$ pacs --help
 usage: pacs [-h] [--runtime RUNTIME] [--operator OPERATOR]
-            {init,serve,status,peer,verify,alerts,audit,synth,sim,tamper,gui,demo}
-$ pacs init --help
-exit=0 lines=9
-usage: pacs init [-h] [--ae AE] [--port PORT] [--host HOST]
-                 [--policy {block,allow}]
-$ pacs serve --help
-exit=0 lines=4
-usage: pacs serve [-h]
+            {init,serve,status,peer,synth,sim,log,gui,demo} ...
 
-$ pacs status --help
-exit=0 lines=4
-usage: pacs status [-h]
+实验性 PACS 图像服务器原型（模块三项目 B）
 
-$ pacs peer --help
-exit=0 lines=14
-usage: pacs peer [-h] [--ae AE] [--ip IP] [--port PORT] [--roles [ROLES ...]]
-                 [--description DESCRIPTION]
-$ pacs verify --help
-exit=0 lines=7
-usage: pacs verify [-h] [--study STUDY] [--sop SOP] [--patient PATIENT]
+positional arguments:
+  {init,serve,status,peer,synth,sim,log,gui,demo}
+    init                初始化 runtime 与配置
+    serve               前台运行 DICOM SCP
+    status              显示状态与计数
+    peer                白名单维护
+    synth               生成合成 DICOM（不含真实患者数据）
+    sim                 本机回环模拟对端（真实 DICOM）
+    log                 DICOM 通信日志：查看 / 切换级别 / 导出
+    gui                 PyQt5 管理控制台
+    demo                端到端演示脚本（新建 runtime，打印每一步证据）
 
-$ pacs alerts --help
-exit=0 lines=9
-usage: pacs alerts [-h] [--status {open,acknowledged}] [--id ID] [{list,ack}]
+options:
+  -h, --help            show this help message and exit
+  --runtime RUNTIME     runtime 目录（默认 ./runtime 或环境变量 PACS_RUNTIME）
+  --operator OPERATOR   操作员名（只记录、不认证）
 
-$ pacs audit --help
-exit=0 lines=12
-usage: pacs audit [-h] [--expect-head EXPECT_HEAD] [--out OUT] [-n N]
-                  {verify,head,export,tail}
-$ pacs synth --help
-exit=0 lines=10
-usage: pacs synth [-h] [--ct CT] [--endo ENDO] [--size SIZE] out
+$ pacs log --help
+usage: pacs log [-h] [--out OUT] [--format {log,csv}] [--since SINCE]
+                [--until UNTIL] [--ae AE] [--level {TRACE,INFO,WARNING,ERROR}]
+                [--category CATEGORY] [--contains CONTAINS] [-n N]
+                {level,show,export} [value]
 
-$ pacs sim --help
-exit=0 lines=20
-usage: pacs sim [-h] --ae AE [--called CALLED] [--host HOST] [--port PORT]
-                [--level LEVEL] [--model {S,P}] [--key KEY] [--dest DEST]
-$ pacs tamper --help
-exit=0 lines=11
-usage: pacs tamper [-h] [--sop SOP] [--patient PATIENT] [--value VALUE]
-                   {pixel,studydate,delete,index-name}
-$ pacs gui --help
-exit=0 lines=5
-usage: pacs gui [-h] [--autostart]
+positional arguments:
+  {level,show,export}   level [INFO|TRACE]：查看或切换 dicom
+                        级别；show：终端查看；export：导出到文件
+  value                 level 的取值：INFO 或 TRACE
 
-$ pacs demo --help
-exit=0 lines=5
-usage: pacs demo [-h] [--keep]
-
+options:
+  -h, --help            show this help message and exit
+  --out OUT             export 的目标文件
+  --format {log,csv}    导出格式（默认 log）
+  --since SINCE         起始时间：YYYY-MM-DD HH:MM[:SS] 或 HH:MM[:SS]（当天）
+  --until UNTIL         截止时间（含），格式同 --since
+  --ae AE               只要该对端 AE 的记录（精确匹配）
+  --level {TRACE,INFO,WARNING,ERROR}
+                        最低级别（默认 TRACE，即全部）
+  --category CATEGORY   dicom（默认）、all，或逗号分隔：dicom,store,admin,service
+  --contains CONTAINS   只要包含该文字的记录（不区分大小写）
+  -n N                  show 显示的最近条数（默认 50）

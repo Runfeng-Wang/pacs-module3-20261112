@@ -1,14 +1,17 @@
-"""R5–R8、R13、R19：接收入库、成功语义、重复冲突、组织、断连、重启与对账（真实 TCP，E2）。"""
+"""R5–R8、R13、R19：接收入库、成功语义、重复冲突、组织、断连、重启与对账（真实 TCP，E2）。
+
+审计、告警、完整性基线已删除（reduce-scope-week11-review）：重复判定只与库中记录的哈希比较，
+失败与异常改为断言运行日志。
+"""
 
 import hashlib
-import json
 from pathlib import Path
 
 from pydicom import dcmread
 from pydicom.uid import ImplicitVRLittleEndian, generate_uid
 from pynetdicom.sop_class import PatientRootQueryRetrieveInformationModelFind  # noqa: F401
 
-from conftest import store_all
+from conftest import log_lines, store_all, wait_log
 from pacs_server.dicomutil import IMPLEMENTATION_CLASS_UID
 from pacs_server.sim import synth
 from pacs_server.sim.scu import ModalitySim, WorkstationSim, file_dataset_bytes, identifier
@@ -30,7 +33,7 @@ def test_r5_p1_stored_bytes_match_sender(pacs, ct_study, actual):
     """TC-R5-P1 | 目标: 成功入库且数据集字节与发送端一致 | 输入: CT_SIM_1 以 Explicit VR LE 发送 1 张合成 CT（按文件原样字节） | 期望: 0x0000；库中 1 条；dataset_sha256 = 发送端文件 File Meta 之后字节的 SHA-256；库内 File Meta 的 ImplementationClassUID 是 B 的"""
     path = ct_study[2][0]
     statuses = store_all(pacs, "CT_SIM_1", [path])
-    row = pacs.svc.verifier.instance_row(ct_study[1][0].SOPInstanceUID)
+    row = pacs.svc.instance_row(ct_study[1][0].SOPInstanceUID)
     sender_sha = sha(file_dataset_bytes(path))
     stored = dcmread(pacs.svc.config.store_dir / row["rel_path"])
     actual(f"status={[hex(s) for s in statuses]} instances={n_instances(pacs.svc)}")
@@ -44,22 +47,25 @@ def test_r5_p1_stored_bytes_match_sender(pacs, ct_study, actual):
 
 
 def test_r5_n1_write_failure_a700(pacs, ct_study, actual):
-    """TC-R5-N1 | 目标: 落盘失败返回 0xA700 | 输入: 故障注入 fail_write，CT_SIM_1 发送 1 张 CT | 期望: 0xA700，库中无记录，存储目录与 tmp 无残留，告警 STORAGE_FAILURE"""
+    """TC-R5-N1 | 目标: 落盘失败返回 0xA700 | 输入: 故障注入 fail_write，CT_SIM_1 发送 1 张 CT | 期望: 0xA700，库中无记录，存储目录与 tmp 无残留，日志有落盘失败的 ERROR"""
     pacs.svc.config.fault_injection["fail_write"] = True
     statuses = store_all(pacs, "CT_SIM_1", ct_study[2][:1])
     tmp_left = list(pacs.svc.config.tmp_dir.glob("*"))
     actual(f"status={[hex(s) for s in statuses]} instances={n_instances(pacs.svc)} store_files={len(store_files(pacs.svc))} tmp={len(tmp_left)}")
     assert statuses == [0xA700]
     assert n_instances(pacs.svc) == 0 and not store_files(pacs.svc) and not tmp_left
-    assert pacs.svc.alerts.count("open", "STORAGE_FAILURE") == 1
+    lines = log_lines(pacs.svc, "Storage write failed", cat="store", level="ERROR")
+    actual(lines[0][40:220] if lines else "无日志")
+    assert lines
 
 
 def test_r5_n2_db_failure_c0ff(pacs, ct_study, actual):
-    """TC-R5-N2 | 目标: 事务失败返回 0xC0FF 并清理文件 | 输入: 故障注入 fail_db，CT_SIM_1 发送 1 张 CT | 期望: 0xC0FF，库中无记录，已写文件被删除"""
+    """TC-R5-N2 | 目标: 事务失败返回 0xC0FF 并清理文件 | 输入: 故障注入 fail_db，CT_SIM_1 发送 1 张 CT | 期望: 0xC0FF，库中无记录，已写文件被删除，日志有事务失败的 ERROR"""
     pacs.svc.config.fault_injection["fail_db"] = True
     statuses = store_all(pacs, "CT_SIM_1", ct_study[2][:1])
     actual(f"status={[hex(s) for s in statuses]} instances={n_instances(pacs.svc)} store_files={len(store_files(pacs.svc))}")
     assert statuses == [0xC0FF]
+    assert log_lines(pacs.svc, "Database transaction failed", cat="store", level="ERROR")
     assert n_instances(pacs.svc) == 0 and not store_files(pacs.svc)
     pacs.svc.config.fault_injection.clear()
     assert store_all(pacs, "CT_SIM_1", ct_study[2][:1]) == [0x0000]
@@ -113,21 +119,20 @@ def test_r6_n3_series_hierarchy_conflict(pacs, ct_study, actual):
 
 
 def test_r7_p1_identical_resend(pacs, ct_study, actual):
-    """TC-R7-P1 | 目标: 相同实例重发幂等成功 | 输入: 同一实例同一字节发送两次 | 期望: 两次 0x0000，库中 1 条，审计 STORE_DUPLICATE_IDENTICAL，告警 0"""
+    """TC-R7-P1 | 目标: 相同实例重发幂等成功 | 输入: 同一实例同一字节发送两次 | 期望: 两次 0x0000，库中 1 条，日志注明重复（identical）"""
     p = ct_study[2][0]
     s1 = store_all(pacs, "CT_SIM_1", [p])
     s2 = store_all(pacs, "CT_SIM_1", [p])
-    dup = pacs.svc.audit.recent(20, "STORE_DUPLICATE_IDENTICAL")
-    actual(f"s1={s1} s2={s2} instances={n_instances(pacs.svc)} dup_audit={len(dup)} alerts={pacs.svc.alerts.count(None)}")
-    assert s1 == s2 == [0x0000] and n_instances(pacs.svc) == 1 and dup
-    assert pacs.svc.alerts.count(None) == 0
+    dup = log_lines(pacs.svc, "Duplicate of stored instance", "identical", cat="store")
+    actual(f"s1={s1} s2={s2} instances={n_instances(pacs.svc)} duplicate_log={len(dup)}")
+    assert s1 == s2 == [0x0000] and n_instances(pacs.svc) == 1 and len(dup) == 1
 
 
 def test_r7_p2_equivalent_encoding_resend(pacs, ct_study, tmp_path, actual):
-    """TC-R7-P2 | 目标: 不同编码的同内容重发视为等价 | 输入: 先以 Explicit VR LE 入库，再以 Implicit VR LE 重发同一实例 | 期望: 0x0000，库中 1 条，已存文件不变，审计 STORE_DUPLICATE_EQUIVALENT"""
+    """TC-R7-P2 | 目标: 不同编码的同内容重发视为等价 | 输入: 先以 Explicit VR LE 入库，再以 Implicit VR LE 重发同一实例 | 期望: 0x0000，库中 1 条，已存文件不变，日志注明内容等价"""
     p = ct_study[2][0]
     assert store_all(pacs, "CT_SIM_1", [p]) == [0x0000]
-    row = pacs.svc.verifier.instance_row(ct_study[1][0].SOPInstanceUID)
+    row = pacs.svc.instance_row(ct_study[1][0].SOPInstanceUID)
     stored_path = pacs.svc.config.store_dir / row["rel_path"]
     before = sha(stored_path.read_bytes())
     ds = dcmread(p)
@@ -136,17 +141,17 @@ def test_r7_p2_equivalent_encoding_resend(pacs, ct_study, tmp_path, actual):
     ds.save_as(p2, implicit_vr=True, little_endian=True, enforce_file_format=True)
     res = ModalitySim("CT_SIM_1").send([p2], pacs.host, pacs.port,
                                        transfer_syntaxes=[ImplicitVRLittleEndian])
-    eq = pacs.svc.audit.recent(20, "STORE_DUPLICATE_EQUIVALENT")
-    actual(f"status={res.statuses} instances={n_instances(pacs.svc)} file_unchanged={before == sha(stored_path.read_bytes())} equivalent_audit={len(eq)}")
+    eq = log_lines(pacs.svc, "Duplicate of stored instance", "equivalent content", cat="store")
+    actual(f"status={res.statuses} instances={n_instances(pacs.svc)} file_unchanged={before == sha(stored_path.read_bytes())} equivalent_log={len(eq)}")
     assert res.statuses[0][0] == 0x0000 and n_instances(pacs.svc) == 1 and eq
     assert before == sha(stored_path.read_bytes())
 
 
 def test_r7_n1_uid_conflict_quarantined(pacs, ct_study, tmp_path, actual):
-    """TC-R7-N1 | 目标: 同 UID 不同像素被拒并隔离 | 输入: 发送与已存实例同 UID、像素不同的数据集 | 期望: 0xC010，已存文件与基线不变，隔离区 +1，告警 UID_CONFLICT"""
+    """TC-R7-N1 | 目标: 同 UID 不同像素被拒并隔离 | 输入: 发送与已存实例同 UID、像素不同的数据集 | 期望: 0xC010，已存文件与索引不变，隔离区 +1，日志有 UID 冲突记录"""
     p = ct_study[2][0]
     assert store_all(pacs, "CT_SIM_1", [p]) == [0x0000]
-    row = pacs.svc.verifier.instance_row(ct_study[1][0].SOPInstanceUID)
+    row = pacs.svc.instance_row(ct_study[1][0].SOPInstanceUID)
     stored_path = pacs.svc.config.store_dir / row["rel_path"]
     before = sha(stored_path.read_bytes())
     ds = dcmread(p)
@@ -157,28 +162,13 @@ def test_r7_n1_uid_conflict_quarantined(pacs, ct_study, tmp_path, actual):
     ds.save_as(p2, enforce_file_format=True)
     res = ModalitySim("CT_SIM_1").send([p2], pacs.host, pacs.port)
     q = pacs.svc.db.scalar("SELECT COUNT(*) FROM quarantine WHERE reason='UID_CONFLICT'")
-    row2 = pacs.svc.verifier.instance_row(ct_study[1][0].SOPInstanceUID)
-    actual(f"status=0x{res.statuses[0][0]:04X} quarantine={q} file_unchanged={before == sha(stored_path.read_bytes())} baseline_unchanged={row2['file_sha256'] == row['file_sha256']}")
+    row2 = pacs.svc.instance_row(ct_study[1][0].SOPInstanceUID)
+    lines = log_lines(pacs.svc, "uid-conflict", "0xC010", "quarantined", cat="store",
+                      level="WARNING")
+    actual(f"status=0x{res.statuses[0][0]:04X} quarantine={q} file_unchanged={before == sha(stored_path.read_bytes())} index_unchanged={row2['dataset_sha256'] == row['dataset_sha256']} log={len(lines)}")
     assert res.statuses[0][0] == 0xC010 and q == 1
-    assert before == sha(stored_path.read_bytes()) and row2["file_sha256"] == row["file_sha256"]
-    assert pacs.svc.alerts.count("open", "UID_CONFLICT") == 1
-
-
-def test_r7_n2_damaged_stored_copy_no_false_success(pacs, ct_study, actual):
-    """TC-R7-N2 | 目标: 已存副本损坏时重发不报成功 | 输入: 篡改已存文件像素后，设备重发与原基线相同的数据 | 期望: 0xC011，告警 STORED_COPY_DAMAGED，库内文件不被自动覆盖"""
-    from pacs_server.sim import tamper
-    p = ct_study[2][0]
-    uid = ct_study[1][0].SOPInstanceUID
-    assert store_all(pacs, "CT_SIM_1", [p]) == [0x0000]
-    tamper.flip_pixel_byte(pacs.svc, uid)
-    row = pacs.svc.verifier.instance_row(uid)
-    tampered = sha((pacs.svc.config.store_dir / row["rel_path"]).read_bytes())
-    s = store_all(pacs, "CT_SIM_1", [p])
-    after = sha((pacs.svc.config.store_dir / row["rel_path"]).read_bytes())
-    actual(f"status={[hex(x) for x in s]} STORED_COPY_DAMAGED={pacs.svc.alerts.count('open', 'STORED_COPY_DAMAGED')} file_still_tampered={after == tampered}")
-    assert s == [0xC011]
-    assert pacs.svc.alerts.count("open", "STORED_COPY_DAMAGED") == 1
-    assert after == tampered
+    assert before == sha(stored_path.read_bytes()) and row2["dataset_sha256"] == row["dataset_sha256"]
+    assert lines and "pixel_changed=True" in lines[0]
 
 
 def _patient_find(pacs, **keys):
@@ -210,7 +200,7 @@ def test_r8_n1_same_name_different_id_not_merged(pacs, tmp_path, actual):
 
 
 def test_r8_n2_demographics_conflict_flag_only(pacs, tmp_path, actual):
-    """TC-R8-N2 | 目标: 人口学不一致只标记不告警 | 输入: PatientID=SYN0001 但姓名不同的实例入库 | 期望: 入库成功，该患者 demographics_conflict=1，告警数不增加"""
+    """TC-R8-N2 | 目标: 人口学不一致只标记、不拒绝 | 输入: PatientID=SYN0001 但姓名不同的实例入库 | 期望: 入库成功（0x0000），该患者标记 demographics_conflict"""
     p1 = synth.DEFAULT_PATIENTS[0]
     store_all(pacs, "CT_SIM_1", synth.write_datasets(
         synth.ct_series(synth.SynthStudy(p1), 1, 32, 32), tmp_path / "a"))
@@ -218,19 +208,19 @@ def test_r8_n2_demographics_conflict_flag_only(pacs, tmp_path, actual):
     s = store_all(pacs, "CT_SIM_1", synth.write_datasets(
         synth.ct_series(synth.SynthStudy(other), 1, 32, 32), tmp_path / "b"))
     flag = pacs.svc.db.scalar("SELECT demographics_conflict FROM patients WHERE patient_id='SYN0001'")
-    actual(f"status={[hex(x) for x in s]} demographics_conflict={flag} alerts={pacs.svc.alerts.count(None)}")
-    assert s == [0x0000] and flag == 1 and pacs.svc.alerts.count(None) == 0
+    actual(f"status={[hex(x) for x in s]} demographics_conflict={flag}")
+    assert s == [0x0000] and flag == 1
 
 
 def test_r8_n3_empty_patient_id_grouped(pacs, tmp_path, actual):
-    """TC-R8-N3 | 目标: PatientID 为空时归入空 ID 患者并审计注明 | 输入: PatientID 为空（Type 2）的 CT 入库 | 期望: 0x0000，患者表中有 patient_id='' 的记录，STORE_ACCEPTED 审计含“PatientID 为空”"""
+    """TC-R8-N3 | 目标: PatientID 为空时归入空 ID 患者并在日志注明 | 输入: PatientID 为空（Type 2）的 CT 入库 | 期望: 0x0000，患者表中有 patient_id='' 的记录，日志注明“PatientID 为空”"""
     pat = synth.SynthPatient("", "ANONYMOUS^SYNTH")
     s = store_all(pacs, "CT_SIM_1", synth.write_datasets(
         synth.ct_series(synth.SynthStudy(pat), 1, 32, 32), tmp_path / "a"))
     rows = pacs.svc.db.query("SELECT * FROM patients WHERE patient_id=''")
-    note = json.loads(pacs.svc.audit.recent(20, "STORE_ACCEPTED")[0]["details_json"]).get("note", "")
-    actual(f"status={[hex(x) for x in s]} empty_id_patients={len(rows)} note={note!r}")
-    assert s == [0x0000] and len(rows) == 1 and "PatientID 为空" in note
+    note = log_lines(pacs.svc, "PatientID 为空", cat="store")
+    actual(f"status={[hex(x) for x in s]} empty_id_patients={len(rows)} note={note[0][40:200] if note else ''!r}")
+    assert s == [0x0000] and len(rows) == 1 and note
 
 
 def _abort_once(pacs, tmp_path):
@@ -243,28 +233,29 @@ def _abort_once(pacs, tmp_path):
 
 
 def test_r13_n1_aborted_partial_not_visible(pacs, tmp_path, actual):
-    """TC-R13-N1 | 目标: 中断时未完成的实例不可见 | 输入: 512×512 CT 以 4 KB PDU 发送 3 个 P-DATA 后 A-ABORT | 期望: 库中无该实例、存储与 tmp 目录无半截文件、C-FIND 查不到、审计有 ASSOCIATION_ABORTED、告警 0"""
+    """TC-R13-N1 | 目标: 中断时未完成的实例不可见 | 输入: 512×512 CT 以 4 KB PDU 发送 3 个 P-DATA 后 A-ABORT | 期望: 库中无该实例、存储与 tmp 目录无半截文件、C-FIND 查不到、日志有关联中断的 INFO 记录且无 ERROR"""
     ds, _, res = _abort_once(pacs, tmp_path)
-    aborted = pacs.svc.audit.recent(20, "ASSOCIATION_ABORTED")
+    aborted = wait_log(pacs.svc, "Association aborted", "CT_SIM_1", level="INFO")
     files = len(store_files(pacs.svc)) + len(list(pacs.svc.config.tmp_dir.glob("*")))
     _, matches, _ = WorkstationSim("WS_SIM_1", 0).find(
         pacs.host, pacs.port, identifier("IMAGE", StudyInstanceUID=ds.StudyInstanceUID,
                                          SeriesInstanceUID=ds.SeriesInstanceUID, SOPInstanceUID=""))
-    actual(f"abort={res.statuses} instances={n_instances(pacs.svc)} files={files} find={len(matches)} aborted_audit={len(aborted)} alerts={pacs.svc.alerts.count(None)}")
+    errors = log_lines(pacs.svc, level="ERROR")
+    actual(f"abort={res.statuses} instances={n_instances(pacs.svc)} files={files} find={len(matches)} aborted_log={len(aborted)} error_lines={len(errors)}")
     assert n_instances(pacs.svc) == 0 and files == 0 and len(matches) == 0 and aborted
-    assert pacs.svc.alerts.count(None) == 0
+    assert not errors
 
 
 def test_r13_p1_resend_after_abort(pacs, tmp_path, actual):
-    """TC-R13-P1 | 目标: 传输中断后重发成功且无告警 | 输入: 同上中断后，设备重连并重发同一实例 | 期望: 重发 0x0000，库中 1 条，告警 0"""
+    """TC-R13-P1 | 目标: 传输中断后重发成功 | 输入: 同上中断后，设备重连并重发同一实例 | 期望: 重发 0x0000，库中 1 条"""
     ds, path, _ = _abort_once(pacs, tmp_path)
     s = store_all(pacs, "CT_SIM_1", [path])
-    actual(f"重发 status={[hex(x) for x in s]} instances={n_instances(pacs.svc)} alerts={pacs.svc.alerts.count(None)}")
-    assert s == [0x0000] and n_instances(pacs.svc) == 1 and pacs.svc.alerts.count(None) == 0
+    actual(f"重发 status={[hex(x) for x in s]} instances={n_instances(pacs.svc)}")
+    assert s == [0x0000] and n_instances(pacs.svc) == 1
 
 
 def test_r19_p1_restart_persists(pacs, ct_study, actual):
-    """TC-R19-P1 | 目标: 重启后数据仍在 | 输入: 5 张 CT 入库后停止服务，再用同一 runtime 启动 | 期望: C-FIND 可查到、C-GET 可取回、核查 0 异常"""
+    """TC-R19-P1 | 目标: 重启后数据仍在 | 输入: 5 张 CT 入库后停止服务，再用同一 runtime 启动 | 期望: C-FIND 可查到、C-GET 可取回，收到的数据集哈希与库中记录一致"""
     store_all(pacs, "CT_SIM_1", ct_study[2])
     svc = pacs.restart()
     st = ct_study[0]
@@ -274,14 +265,15 @@ def test_r19_p1_restart_persists(pacs, ct_study, actual):
     _, out = WorkstationSim("WS_SIM_2", 0).get(
         pacs.host, pacs.port, identifier("STUDY", StudyInstanceUID=st.study_uid),
         [str(ct_study[1][0].SOPClassUID)])
-    rep = svc.verifier.run(operator="pytest")
-    actual(f"find={len(matches)} instances={matches[0].NumberOfStudyRelatedInstances if matches else None} get_completed={out['completed']} verify_anomalies={rep['anomalous_instances']}")
+    same = all(r.dataset_sha256 == svc.instance_row(u)["dataset_sha256"]
+               for u, r in out["received"].items())
+    actual(f"find={len(matches)} instances={matches[0].NumberOfStudyRelatedInstances if matches else None} get_completed={out['completed']} hash_equal={same}")
     assert final == 0 and int(matches[0].NumberOfStudyRelatedInstances) == 5
-    assert out["final"] == 0 and out["completed"] == 5 and rep["anomalous_instances"] == 0
+    assert out["final"] == 0 and out["completed"] == 5 and len(out["received"]) == 5 and same
 
 
 def test_r19_n1_orphan_file_quarantined(pacs, ct_study, actual):
-    """TC-R19-N1 | 目标: 孤儿文件被发现并隔离 | 输入: 服务停止期间在存储目录放入一个无索引的 DICOM 文件，再启动 | 期望: 告警 ORPHAN_FILE，文件移入隔离区，C-FIND 查不到"""
+    """TC-R19-N1 | 目标: 孤儿文件被发现并隔离 | 输入: 服务停止期间在存储目录放入一个无索引的 DICOM 文件，再启动 | 期望: 文件移入隔离区，C-FIND 查不到，日志有孤儿文件的 WARNING"""
     pacs.svc.stop()
     orphan = pacs.svc.config.store_dir / "2026" / "11" / "12" / "planted.dcm"
     orphan.parent.mkdir(parents=True, exist_ok=True)
@@ -290,9 +282,24 @@ def test_r19_n1_orphan_file_quarantined(pacs, ct_study, actual):
     q = svc.db.query("SELECT * FROM quarantine WHERE reason='ORPHAN_FILE'")
     _, matches, _ = WorkstationSim("WS_SIM_1", 0).find(
         pacs.host, pacs.port, identifier("STUDY", StudyInstanceUID=ct_study[0].study_uid))
-    actual(f"ORPHAN_FILE={svc.alerts.count('open', 'ORPHAN_FILE')} orphan_exists={orphan.exists()} quarantine={len(q)} find={len(matches)}")
-    assert svc.alerts.count("open", "ORPHAN_FILE") == 1 and not orphan.exists() and len(q) == 1
+    warn = log_lines(svc, "orphan file", "2026/11/12/planted.dcm", cat="store", level="WARNING")
+    actual(f"orphan_log={len(warn)} orphan_exists={orphan.exists()} quarantine={len(q)} find={len(matches)}")
+    assert len(warn) == 1 and not orphan.exists() and len(q) == 1
     assert (svc.config.quarantine_dir / q[0]["rel_path"]).exists() and len(matches) == 0
+
+
+def test_r19_n2_missing_file_logged(pacs, ct_study, actual):
+    """TC-R19-N2 | 目标: 文件缺失时启动对账记录警告 | 输入: 服务停止期间删除一个已入库实例的库内文件，再启动 | 期望: 服务正常启动，日志有该实例文件缺失的 WARNING，索引保留"""
+    store_all(pacs, "CT_SIM_1", ct_study[2][:2])
+    uid = str(ct_study[1][0].SOPInstanceUID)
+    rel = pacs.svc.instance_row(uid)["rel_path"]
+    pacs.svc.stop()
+    (pacs.svc.config.store_dir / rel).unlink()
+    svc = pacs.restart()
+    warn = log_lines(svc, "file missing for indexed instance", uid, cat="store", level="WARNING")
+    echo = WorkstationSim("WS_SIM_1", 0).echo(pacs.host, pacs.port)
+    actual(f"running={svc.running} echo={echo.statuses} missing_log={len(warn)} instances={n_instances(svc)}")
+    assert svc.running and echo.statuses == [0] and len(warn) == 1 and n_instances(svc) == 2
 
 
 def test_r5_p2_endoscopy_and_secondary_capture(pacs, tmp_path, actual):
@@ -302,7 +309,7 @@ def test_r5_p2_endoscopy_and_secondary_capture(pacs, tmp_path, actual):
                                  tmp_path / "es")
     statuses = store_all(pacs, "ENDO_SIM_1", paths)
     rows = pacs.svc.db.query("SELECT i.sop_class_uid, s.modality FROM instances i JOIN series s ON s.id=i.series_pk")
-    same = all(sha(file_dataset_bytes(p)) == pacs.svc.verifier.instance_row(
+    same = all(sha(file_dataset_bytes(p)) == pacs.svc.instance_row(
         str(dcmread(p, stop_before_pixels=True).SOPInstanceUID))["dataset_sha256"] for p in paths)
     actual(f"status={[hex(s) for s in statuses]} classes={sorted({(r['sop_class_uid'], r['modality']) for r in rows})} hash_equal={same}")
     assert statuses == [0] * 4 and same

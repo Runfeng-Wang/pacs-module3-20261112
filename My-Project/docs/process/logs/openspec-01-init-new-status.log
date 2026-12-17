@@ -8,7 +8,7 @@ $ openspec status --change add-pacs-image-server
 - Loading change status...
 Change: add-pacs-image-server
 Schema: spec-driven
-Change root: C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server
+Change root: %USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server
 Progress: 0/4 artifacts complete
 
 [ ] proposal

@@ -2,12 +2,11 @@
 
 runtime/
   pacs.json           配置（本文件读写）
-  data/pacs.db        SQLite 索引、基线、告警、审计
+  data/pacs.db        SQLite 索引（层级、实例及其哈希、白名单、隔离记录）
   data/store/         库内 DICOM 文件（原样数据集字节 + 服务器生成的 File Meta）
-  data/quarantine/    隔离区（冲突对象、孤儿文件、损坏副本对应的新数据）
+  data/quarantine/    隔离区（UID 冲突的新数据、孤儿文件）
   data/tmp/           落盘临时文件
-  keys/hmac.key       基线与审计 HMAC 密钥（与 data/ 分开存放）
-  anchors/audit-anchor.log  审计锚点（与数据库分开存放）
+  logs/pacs.log       运行日志与 DICOM 通信日志（见 runlog.py）
 
 所有默认值都是“实验基线假设，未经医院客户确认”。
 """
@@ -17,6 +16,8 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+
+from .runlog import validate_dicom_level
 
 DEFAULT_AE_TITLE = "PACS_B"
 DEFAULT_PORT = 11112
@@ -29,17 +30,13 @@ class PacsConfig:
     host: str = "127.0.0.1"
     port: int = DEFAULT_PORT
     max_associations: int = 20
-    # D6：调阅时异常影像的处理策略，"block"（默认）或 "allow"
-    retrieve_policy: str = "block"
-    # 周期扫描间隔（分钟），0 = 关闭
-    periodic_scan_minutes: int = 0
     read_back_verify: bool = True
     acse_timeout: float = 30.0
     dimse_timeout: float = 60.0
     network_timeout: float = 60.0
     max_pdu: int = 16384
-    # 同一来源的拒绝类告警聚合窗口（秒）
-    alert_aggregate_window_s: int = 60
+    # 通信日志（dicom 类别）级别：INFO（默认）或 TRACE（add-dicom-comm-log R27）
+    dicom_log_level: str = "INFO"
     # 仅测试使用：FIND/GET 每发一个 pending 后的停顿（秒），使 C-CANCEL 用例可重复；生产应为 0
     test_pending_delay_s: float = 0.0
     # 仅测试使用的故障注入开关：{"fail_write": bool, "fail_db": bool}
@@ -67,20 +64,19 @@ class PacsConfig:
         return self.data_dir / "tmp"
 
     @property
-    def key_dir(self) -> Path:
-        return self.runtime_dir / "keys"
+    def log_dir(self) -> Path:
+        return self.runtime_dir / "logs"
 
     @property
-    def anchor_path(self) -> Path:
-        return self.runtime_dir / "anchors" / "audit-anchor.log"
+    def log_path(self) -> Path:
+        return self.log_dir / "pacs.log"
 
     @property
     def config_path(self) -> Path:
         return self.runtime_dir / "pacs.json"
 
     def ensure_dirs(self) -> None:
-        for d in (self.data_dir, self.store_dir, self.quarantine_dir, self.tmp_dir,
-                  self.key_dir, self.anchor_path.parent):
+        for d in (self.data_dir, self.store_dir, self.quarantine_dir, self.tmp_dir, self.log_dir):
             d.mkdir(parents=True, exist_ok=True)
 
     # ---- 读写 ----
@@ -97,6 +93,7 @@ class PacsConfig:
 
     @classmethod
     def load(cls, runtime_dir: Path | str) -> "PacsConfig":
+        """读取配置；旧版配置中已删除的字段（如 retrieve_policy）被忽略。"""
         runtime_dir = Path(runtime_dir).resolve()
         cfg = cls(runtime_dir=runtime_dir)
         if cfg.config_path.exists():
@@ -104,6 +101,5 @@ class PacsConfig:
             for k, v in data.items():
                 if hasattr(cfg, k) and k not in ("runtime_dir", "fault_injection"):
                     setattr(cfg, k, v)
-        if cfg.retrieve_policy not in ("block", "allow"):
-            raise ValueError(f"retrieve_policy 只能是 block 或 allow：{cfg.retrieve_policy}")
+        cfg.dicom_log_level = validate_dicom_level(cfg.dicom_log_level)
         return cfg

@@ -6,19 +6,21 @@
 - **只用合成 DICOM 和本机回环（127.0.0.1）对端**，不连接真实医院系统，不含真实患者数据。
 - 跨组（A 采集 / C 阅片）真实联调**尚未执行**，见 `docs/interface/cross-group-integration-plan.md`。
 - 所有默认参数都是“实验基线假设，未经医院客户确认”。
+- **范围（2026-12 修订）**：week11 需求评审后，老师明确本期只需要“接收 A 来的影像、存储、查找、给 C，以及白名单准入”，不需要审计、告警和完整性核查。项目已按此精简（OpenSpec change `reduce-scope-week11-review`），并按 2026-12-10 作业要求加入 DICOM 通信日志与导出（change `add-dicom-comm-log`）。精简前的完整版本留在本机备份目录，不随本项目提交。
 
 ## 1. 功能一览
 
 | 能力 | 说明 | 需求 |
 |---|---|---|
 | 白名单准入 | Calling AE + 源 IP + 角色（STORE / QUERY / RETRIEVE / MOVE_DEST）；在关联层用真实 A-ASSOCIATE-RJ 拒绝；在线维护、立即生效 | R1–R4 |
-| 接收入库 | 原样保存网络数据集字节；fsync + 读回比对 + 原子重命名 + 事务提交之后才返回 0x0000；落盘或事务失败不留残留；重复 / 等价 / 冲突 / 已存副本损坏分别处理；层级冲突拒绝 | R5–R8、R13、R19 |
-| 查询调阅 | Patient Root / Study Root 的 C-FIND（通配符、日期范围、UID 列表、中文 ISO_IR 192）、C-MOVE（目的地只取自白名单）、C-GET、C-CANCEL | R9–R11 |
+| 接收入库 | 原样保存网络数据集字节；fsync + 读回比对 + 原子重命名 + 事务提交之后才返回 0x0000；落盘或事务失败不留残留；重复发送（字节相同或内容等价）幂等成功，同 UID 不同内容返回 0xC010 并隔离；层级冲突拒绝；启动时对账 | R5–R8、R13、R19 |
+| 查询调阅 | Patient Root / Study Root 的 C-FIND（通配符、日期范围、UID 列表、中文 ISO_IR 192）、C-MOVE（目的地只取自白名单）、C-GET、C-CANCEL。**C-MOVE 与 C-GET 都保留**，C 组按自己的实现任选其一 | R9–R11 |
 | 并发 | 每个关联一个线程；按 UID 加锁；本地实验阈值：250 个实例并发入库 + 2 个工作站并发取回 | R12 |
-| 完整性 | 文件 / 数据集 / 像素三重 SHA-256 + 元数据快照 + 像素分块哈希，HMAC 保护；核查结果分类并给出字段前后值和像素块位置；调阅前校验，默认阻断异常影像 | R14–R16 |
-| 告警与审计 | 本地持久化告警（可聚合、可确认）；带 HMAC 的哈希链审计 + 锚点文件 + 带外链头核对；导出 CSV | R17–R18 |
-| 管理入口 | PyQt5 控制台（六个页面）+ `pacs` 命令行 | R20 |
-| 接口文档 | DICOM 一致性声明（对端照文档即可对接），并已用 DCMTK 3.7.1 在本机验证 | R21 |
+| DICOM 通信日志 | 记录通信时间、双方 AE、对端 IP 端口、关联接受 / 拒绝结果、协商的 SOP Class 与传输语法、每个操作的状态码、耗时与错误信息；INFO / TRACE 两级可在线切换；命令行与控制台都能按时间 / 对端 AE / 级别 / 类别 / 文字筛选并导出（log 或 CSV） | R25–R28 |
+| 管理入口 | PyQt5 控制台（服务状态、白名单、影像库、通信日志四页）+ `pacs` 命令行 | R20、R24、R27、R28 |
+| 接口文档 | DICOM 一致性声明（对端照文档即可对接，第 10 节说明通信日志），并已用 DCMTK 3.7.1 在本机验证 | R21 |
+
+**本期不做**（week11 需求评审）：完整性基线与核查、篡改注入、告警、审计日志链。相应的需求 R14–R18、R22、R23 已在 OpenSpec 中删除（change `reduce-scope-week11-review`）；入库时仍记录每个实例的 dataset / pixel / meta 哈希，但只用来识别重发与同 UID 冲突。
 
 ## 2. 环境与安装（Windows）
 
@@ -37,10 +39,10 @@ uv sync                         # 按 uv.lock 把依赖装进项目自己的 .ve
 
 ```powershell
 # 1) 端到端演示：新建 runtime\demo → 登记白名单 → 并发入库 → 查询 / 调阅 → 未登记设备被拒
-#    → 篡改注入 → 核查 → 调阅阻断 → 审计校验（共 13 步，自检 10 项）
+#    → 重复与冲突 → 导出通信日志（共 10 步，自检 9 项）
 powershell -ExecutionPolicy Bypass -File scripts\demo.ps1
 
-# 2) 打开管理控制台查看演示结果（白名单 / 影像库 / 核查 / 告警 / 审计）
+# 2) 打开管理控制台查看演示结果（服务状态 / 白名单 / 影像库 / 通信日志）
 powershell -ExecutionPolicy Bypass -File scripts\start-gui.ps1 -Runtime runtime\demo
 ```
 
@@ -60,11 +62,19 @@ $p = ".venv\Scripts\pacs.exe"
 & $p sim store --ae CT_SIM_1 runtime\input\ct_syn0001                 # 模拟 CT 设备 C-STORE
 & $p sim find --ae WS_SIM_1 --level STUDY --key PatientID=SYN0001 --key StudyInstanceUID= --key NumberOfStudyRelatedInstances=
 & $p sim move --ae WS_SIM_1 --listen 11113 --key StudyInstanceUID=<上一步的UID>
-& $p sim echo --ae ROGUE                                               # 未登记 → 被拒、产生告警
-& $p --runtime runtime\main verify                                     # 完整性核查（有异常时退出码 1）
-& $p --runtime runtime\main alerts
-& $p --runtime runtime\main audit verify
-& $p --runtime runtime\main audit head                                 # 带外记录链头
+& $p sim echo --ae ROGUE                                               # 未登记 → 被拒，通信日志记 WARNING
+& $p --runtime runtime\main log level TRACE                            # 通信日志级别（INFO / TRACE；服务需重启生效）
+& $p --runtime runtime\main log show -n 30                             # 终端查看最近 30 条通信记录
+& $p --runtime runtime\main log export --out comm.log --ae CT_SIM_1    # 按对端导出（原格式）
+& $p --runtime runtime\main log export --out comm.csv --format csv --level INFO --since 10:00
+```
+
+通信日志文件位于 `runtime\main\logs\pacs.log`，格式、字段与“用日志区分常见故障”的方法见一致性声明第 10 节。
+
+联调场景日志（需要 DCMTK；Orthanc 可选，默认找 `work/tools/orthanc/1.13.1/Orthanc.exe`，找不到时跳过 Orthanc 场景）：
+
+```powershell
+.venv\Scripts\python.exe scripts\run_comm_scenarios.py --out ..\通信日志-重跑 [--orthanc <Orthanc.exe> | --no-orthanc]
 ```
 
 独立实现对接（DCMTK，便携版位于 `work/tools/dcmtk`，不随项目交付）：
@@ -92,27 +102,30 @@ DCMTK 不在 `..\..\tools\dcmtk\dcmtk-3.7.1-win64-dynamic\bin` 时，相应用�
 ## 6. 目录结构
 
 ```
-openspec/                      OpenSpec：specs/ 为正式规格库（7 个 capability，R1–R24，下一次修改的基线）；
-                               changes/archive/ 为已归档的 3 个 change（2026-11-19 归档）
+openspec/                      OpenSpec：specs/ 为正式规格库（下一次修改的基线）；changes/archive/ 为已归档的 change
+                               （2026-11-19 的 3 个；2026-12-16 的 reduce-scope-week11-review 与 add-dicom-comm-log）
 src/pacs_server/
   netserver.py                 DICOM 网络层：PacsACSE 准入、按角色过滤上下文、ECHO/STORE/FIND/MOVE/GET 处理器
   store.py                     入库流水线（成功语义、重复 / 冲突、隔离、启动对账）
-  integrity.py / dicomutil.py  基线、核查分类、元数据快照、像素分块哈希、File Meta 生成
+  dicomutil.py                 File Meta 生成、数据集 / 像素 / 元数据哈希
   query.py                     C-FIND 匹配与取回解析
-  whitelist.py audit.py alerts.py db.py config.py service.py
+  runlog.py commlog.py         运行日志（dicom/store/admin/service 类别、INFO/TRACE）；通信日志解析、筛选、导出
+  whitelist.py db.py config.py service.py
   cli.py demo.py gui/app.py    命令行、演示、PyQt5 控制台
-  sim/                         合成数据（synth）、模拟设备 / 工作站（scu）、篡改注入（tamper）
+  sim/                         合成数据（synth）、模拟设备 / 工作站（scu）
 tests/                         pytest（每个用例 docstring：编号 | 目标 | 输入 | 期望）
-scripts/                       run-tests.ps1、demo.ps1、start-gui.ps1、start-server.ps1、make_test_report.py
+scripts/                       run-tests.ps1、demo.ps1、start-gui.ps1、start-server.ps1、make_test_report.py、
+                               run_comm_scenarios.py（生成各联调场景的通信日志；对端为 DCMTK、pynetdicom 模拟器，
+                               有 Orthanc.exe 时再加 Orthanc 1.13.1 场景，同时保存 Orthanc 自己的日志）
 docs/
   requirements-discussion/     Codex ↔ Claude 的多轮需求讨论记录（AI 讨论，不是人工访谈）
   interface/                   一致性声明、存储类附录、跨组联调计划（未执行）
   testing/                     测试报告与原始日志
   evidence/screenshots/        控制台离屏截图
-  process/                     工作流程记录、OpenSpec CLI 日志
+  process/                     工作流程记录、OpenSpec CLI 日志、independent-review/（精简前版本的独立复核，历史记录）
   known-issues.md              已知缺陷与风险
   delivery-note.md             交付说明（哪些文件不需要打包）
   templates/                   个人贡献表、项目小结（占位，需用户填写）
 ```
 
-需求、规格与测试的追溯关系：需求定义文档中的 R1–R24 对应 `openspec/specs/*/spec.md` 里同编号的 Requirement，每个 Scenario 的 TC 编号就是 `tests/` 中 docstring 的编号，`docs/testing/test-report.md` 第 3 节给出覆盖矩阵。
+需求、规格与测试的追溯关系：当前生效的需求为 R1–R13、R19–R21、R24–R28，对应 `openspec/specs/*/spec.md` 里同编号的 Requirement；每个 Scenario 的 TC 编号就是 `tests/` 中 docstring 的编号（`TC-DOC-4` 自动核对两者一一对应），`docs/testing/test-report.md` 第 3 节给出覆盖矩阵。项目外的 `../模块三_需求定义文档.md` 仍是精简前的 R1–R24 版本，本次没有改动。

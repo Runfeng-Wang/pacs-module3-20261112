@@ -1,53 +1,29 @@
-"""PyQt5 管理控制台（R20）：服务状态、白名单、影像库、完整性核查、告警、审计。
+"""PyQt5 管理控制台：三个基础页面（R20：服务状态、白名单、影像库）+ 通信日志页（R27 / R28）。
 
-操作员姓名只记录、不认证（本期无登录 / RBAC）。审计页只读：没有任何修改或删除入口。
+操作员姓名只记录、不认证（本期无登录 / RBAC）。所有表格只读，白名单只能经校验过的表单修改。
 """
 
 from __future__ import annotations
 
-import json
 import logging
 import sys
 from importlib import resources
 from pathlib import Path
 
 import numpy as np
-from PyQt5.QtCore import QEvent, QObject, QRectF, QSize, Qt, QTimer
-from PyQt5.QtGui import QColor, QFont, QIcon, QImage, QPainter, QPixmap
-from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QFileDialog, QFormLayout,
-                             QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit,
-                             QMainWindow, QPushButton, QSplitter, QTableWidget, QTableWidgetItem,
-                             QTabWidget, QTextEdit, QTreeWidget, QTreeWidgetItem, QVBoxLayout,
-                             QWidget)
+from PyQt5.QtCore import QEvent, QObject, Qt, QTimer
+from PyQt5.QtGui import QColor, QImage, QPixmap
+from PyQt5.QtWidgets import (QAbstractItemView, QApplication, QCheckBox, QComboBox, QFileDialog,
+                             QFormLayout, QGridLayout, QGroupBox, QHBoxLayout, QHeaderView, QLabel,
+                             QLineEdit, QMainWindow, QPushButton, QSplitter, QTableWidget,
+                             QTableWidgetItem, QTabWidget, QTextEdit, QTreeWidget, QTreeWidgetItem,
+                             QVBoxLayout, QWidget)
 
 from ..config import PacsConfig
-from .badges import (KIND_ROLE, PALETTE, STRIP_ROLE, BadgeDelegate, kind_for_category,
-                     kind_for_enabled, kind_for_outcome, kind_for_severity, severity_label)
+from .badges import KIND_ROLE, STRIP_ROLE, BadgeDelegate, kind_for_enabled
 
-SEVERITY_ORDER = ("high", "medium", "low")
-CHIPS = (("high", "高"), ("medium", "中"), ("low", "低"), ("ack", "已确认"))
-
-
-def count_badge_icon(count: int, kind: str) -> QIcon:
-    """标签页上的圆形计数徽标（颜色取最高级别）；count=0 返回空图标。"""
-    if count <= 0:
-        return QIcon()
-    text = "99+" if count > 99 else str(count)
-    size = 22 if len(text) < 3 else 28
-    pm = QPixmap(size, 18)
-    pm.fill(Qt.transparent)
-    p = QPainter(pm)
-    p.setRenderHint(QPainter.Antialiasing, True)
-    p.setPen(Qt.NoPen)
-    p.setBrush(QColor(PALETTE[kind].dot))
-    p.drawRoundedRect(QRectF(0.5, 0.5, size - 1, 17), 8.5, 8.5)
-    f = QFont("Microsoft YaHei", 8)
-    f.setBold(True)
-    p.setFont(f)
-    p.setPen(QColor("#ffffff"))
-    p.drawText(QRectF(0, 0, size, 18), Qt.AlignCenter, text)
-    p.end()
-    return QIcon(pm)
+LOG_VIEW_LIMIT = 500
+LEVEL_TEXT_COLOR = {"WARNING": "#8a4b00", "ERROR": "#b42318", "CRITICAL": "#b42318"}
 
 
 class _ViewportResize(QObject):
@@ -63,7 +39,7 @@ class _ViewportResize(QObject):
         return False
 from ..whitelist import ROLES, WhitelistError
 
-PRIMARY_BUTTONS = {"启动服务", "新增", "保存修改", "全量核查", "确认选中告警", "校验审计链"}
+PRIMARY_BUTTONS = {"启动服务", "新增", "保存修改", "导出"}
 DANGER_BUTTONS = {"停止服务", "停用", "移除条目"}
 UID_COLUMN_WIDTH = 240
 
@@ -71,7 +47,7 @@ UID_COLUMN_WIDTH = 240
 COLOR_ERROR_TEXT = "#c62828"
 COLOR_OK_TEXT = "#1a7f37"
 
-TABS = ["服务状态", "白名单", "影像库", "完整性核查", "告警", "审计"]
+TABS = ["服务状态", "白名单", "影像库", "通信日志"]
 LOG = logging.getLogger("pacs.gui")
 
 
@@ -200,15 +176,12 @@ class ConsoleWindow(QMainWindow):
         self.setWindowTitle(f"PACS B 管理控制台（实验原型）— {svc.config.runtime_dir}")
         self.resize(1200, 760)
         self.tabs = QTabWidget()
-        self.tabs.setIconSize(QSize(28, 18))   # 标签页计数徽标按原尺寸显示，不被压到 16 px
         self.setCentralWidget(self.tabs)
         self.operator = QLineEdit(operator)
         self._build_status()
         self._build_peers()
         self._build_library()
-        self._build_verify()
-        self._build_alerts()
-        self._build_audit()
+        self._build_comm_log()
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.refresh_live)
         self.timer.start(2000)
@@ -226,9 +199,7 @@ class ConsoleWindow(QMainWindow):
         self.status_labels: dict[str, QLabel] = {}
         keys = [("ae_title", "AE Title"), ("host", "监听地址"), ("port", "端口"), ("running", "运行中"),
                 ("active_associations", "活动关联"), ("max_associations", "关联上限"),
-                ("retrieve_policy", "调阅异常策略"), ("patients", "患者"), ("studies", "检查"),
-                ("series", "序列"), ("instances", "实例"), ("open_alerts", "未处理告警"),
-                ("audit_head", "审计链头"), ("audit_anchor_ok", "审计锚点正常")]
+                ("patients", "患者"), ("studies", "检查"), ("series", "序列"), ("instances", "实例")]
         for i, (k, label) in enumerate(keys):
             key = QLabel(label)
             key.setProperty("role", "key")
@@ -255,7 +226,8 @@ class ConsoleWindow(QMainWindow):
         row.addWidget(self.btn_start)
         row.addWidget(self.btn_stop)
         lay.addLayout(row)
-        note = QLabel("说明：本控制台为实验原型；告警只在本地显示，不对外推送；所有数据均为合成数据。")
+        note = QLabel("说明：本控制台为实验原型，所有数据均为合成数据。运行日志与 DICOM 通信日志写在"
+                      f" {self.svc.config.log_path.name}（runtime/logs/），可在“通信日志”页查看与导出。")
         note.setWordWrap(True)
         lay.addWidget(note)
         lay.addStretch(1)
@@ -274,15 +246,6 @@ class ConsoleWindow(QMainWindow):
         for k, lab in self.status_labels.items():
             v = st.get(k)
             lab.setText("是" if v is True else "否" if v is False else str(v))
-        self.status_labels["audit_anchor_ok"].setStyleSheet(
-            "" if st.get("audit_anchor_ok", True) else f"color: {COLOR_ERROR_TEXT}; font-weight: bold")
-        self.status_labels["open_alerts"].setStyleSheet(
-            f"color: {COLOR_ERROR_TEXT}; font-weight: bold" if st["open_alerts"] else "")
-        self.tabs.setTabText(4, TABS[4])
-        open_sev = {a["severity"] for a in self.svc.alerts.list("open")}
-        top = next((k for k in SEVERITY_ORDER if k in open_sev), "low")
-        self._tab_badge = (st["open_alerts"], top if st["open_alerts"] else None)
-        self.tabs.setTabIcon(4, count_badge_icon(st["open_alerts"], top))
 
     # ---------------- 白名单 ----------------
     def _build_peers(self):
@@ -455,7 +418,7 @@ class ConsoleWindow(QMainWindow):
 
     def show_instance(self, uid: str):
         from ..dicomutil import parse_file_bytes
-        row = self.svc.verifier.instance_row(uid)
+        row = self.svc.instance_row(uid)
         if row is None:
             return
         path = self.svc.config.store_dir / row["rel_path"]
@@ -473,195 +436,126 @@ class ConsoleWindow(QMainWindow):
             self.preview_info.setPlainText(
                 f"SOP Instance UID: {uid}\n模态: {row['modality']}  传输语法: {row['transfer_syntax']}\n"
                 f"来源: {row['source_ae']}@{row['source_ip']}  接收: {row['received_at']}\n"
-                f"dataset_sha256: {row['dataset_sha256']}\npixel_sha256: {row['pixel_sha256']}")
-        self.svc.audit.append("ADMIN_VIEW", actor=self.op(), target=f"instance:{uid}",
-                              details={"via": "gui-preview"})
+                f"dataset_sha256: {row['dataset_sha256']}\npixel_sha256: {row['pixel_sha256']}\n"
+                f"关联号: #{row['assoc_id']}（可在“通信日志”页按此号查找接收记录）")
 
-    # ---------------- 完整性核查 ----------------
-    def _build_verify(self):
+    # ---------------- 通信日志（R27 / R28） ----------------
+    def _build_comm_log(self):
         w = QWidget()
         lay = QVBoxLayout(w)
-        row = QHBoxLayout()
-        b_all = _button("全量核查")
-        b_all.clicked.connect(lambda: self.run_verify(None))
-        b_sel = QPushButton("核查影像库中选中的检查")
-        b_sel.clicked.connect(self.verify_selected)
-        row.addWidget(b_all)
-        row.addWidget(b_sel)
-        lay.addLayout(row)
-        self.verify_summary = QLabel("尚未运行")
-        lay.addWidget(self.verify_summary)
-        self.verify_table = _table(["类别", "患者", "检查 UID", "实例 UID", "字段 / 位置 / 前后值"])
-        lay.addWidget(self.verify_table)
+        top = QHBoxLayout()
+        top.addWidget(QLabel("DICOM 日志级别："))
+        self.log_level = QComboBox()
+        self.log_level.addItems(["INFO", "TRACE"])
+        self.log_level.setCurrentText(self.svc.log.dicom_level)
+        self.log_level.currentTextChanged.connect(self.set_log_level)
+        top.addWidget(self.log_level)
+        hint = QLabel("INFO：关联、协商结果、每个请求与最终响应；TRACE：另含提议的上下文、"
+                      "待定响应与子操作。切换立即生效并写回配置。")
+        hint.setWordWrap(True)
+        top.addWidget(hint, 1)
+        lay.addLayout(top)
+        flt = QHBoxLayout()
+        self.log_ae = QLineEdit()
+        self.log_ae.setPlaceholderText("对端 AE（精确匹配，可空）")
+        self.log_min = QComboBox()
+        self.log_min.addItems(["TRACE", "INFO", "WARNING", "ERROR"])
+        self.log_cat = QComboBox()
+        self.log_cat.addItems(["dicom", "all"])
+        self.log_text = QLineEdit()
+        self.log_text.setPlaceholderText("包含文字（可空），如 0xA700、实例 UID、#12")
+        for label, wid in (("对端 AE", self.log_ae), ("最低级别", self.log_min),
+                           ("类别", self.log_cat), ("包含", self.log_text)):
+            flt.addWidget(QLabel(label))
+            flt.addWidget(wid)
+        b_refresh = _button("刷新")
+        b_refresh.clicked.connect(self.refresh_comm_log)
+        b_export = _button("导出")
+        b_export.clicked.connect(lambda: self.export_comm_log())
+        flt.addWidget(b_refresh)
+        flt.addWidget(b_export)
+        lay.addLayout(flt)
+        self.log_msg = QLabel("")
+        self.log_msg.setWordWrap(True)
+        lay.addWidget(self.log_msg)
+        self.log_table = _table(["时间", "级别", "类别", "关联", "对端", "消息"])
+        self.log_table.horizontalHeader().setSectionResizeMode(5, QHeaderView.Stretch)
+        self.log_empty = QLabel("没有符合条件的日志", self.log_table.viewport())
+        self.log_empty.setAlignment(Qt.AlignCenter)
+        self.log_empty.setProperty("role", "empty")
+        self.log_table.viewport().installEventFilter(_ViewportResize(self.log_empty))
+        lay.addWidget(self.log_table)
         self.tabs.addTab(w, TABS[3])
 
-    def verify_selected(self):
-        items = self.tree.selectedItems()
-        if not items:
-            self.verify_summary.setText("请先在“影像库”中选择一个检查")
-            return
-        text = items[0].text(1)
-        uid = text.split("UID=")[-1] if "UID=" in text else None
-        self.run_verify({"study_uid": uid} if uid else None)
+    def _log_filter(self):
+        from ..commlog import LogFilter, parse_categories
+        return LogFilter(ae=self.log_ae.text() or None, min_level=self.log_min.currentText(),
+                         categories=parse_categories(self.log_cat.currentText()),
+                         contains=self.log_text.text() or None)
 
-    def run_verify(self, scope):
-        rep = self.svc.verifier.run(scope, trigger="manual", operator=self.op())
-        self.verify_summary.setText(
-            f"核查 {rep['checked']} 个实例：正常 {rep['ok']}，异常实例 {rep['anomalous_instances']}"
-            f"（核查编号 {rep['verification_id']}）")
-        rows = []
-        for f in rep["findings"]:
-            d = {k: v for k, v in f["details"].items() if k != "context"}
-            rows.append([f["category"], f["patient_id"], f["study_uid"], f["sop_uid"],
-                         json.dumps(d, ensure_ascii=False, default=str)[:300]])
-        _fill(self.verify_table, rows, kinds={0: [kind_for_category(r[0]) for r in rows]})
-        self.refresh_alerts()
-        self.refresh_status()
-        return rep
+    def set_log_level(self, level: str):
+        try:
+            new = self.svc.set_dicom_log_level(level, operator=self.op())
+            self._log_msg(f"DICOM 日志级别已切换为 {new}（立即生效，已写回配置）", True)
+        except ValueError as exc:
+            self._log_msg(f"未切换：{exc}", False)
+        self.refresh_comm_log()
 
-    # ---------------- 告警 ----------------
-    def _build_alerts(self):
-        w = QWidget()
-        lay = QVBoxLayout(w)
-        chips = QHBoxLayout()
-        chips.addWidget(QLabel("按级别筛选："))
-        self.alert_chips: dict[str, QPushButton] = {}
-        for key, label in CHIPS:
-            b = QPushButton(f"{label} 0")
-            b.setCheckable(True)
-            b.setProperty("role", "chip")
-            b.setProperty("severity", key)
-            b.clicked.connect(lambda _=False, k=key: self.toggle_alert_filter(k))
-            chips.addWidget(b)
-            self.alert_chips[key] = b
-        chips.addStretch(1)
-        lay.addLayout(chips)
-        self._alert_filter: str | None = None
-        self.alert_table = _table(["ID", "首次时间", "级别", "类型", "对象", "次数", "状态", "建议处置"])
-        self.alert_empty = QLabel("当前没有告警", self.alert_table.viewport())
-        self.alert_empty.setAlignment(Qt.AlignCenter)
-        self.alert_empty.setProperty("role", "empty")
-        self.alert_table.viewport().installEventFilter(_ViewportResize(self.alert_empty))
-        lay.addWidget(self.alert_table)
-        row = QHBoxLayout()
-        b = _button("确认选中告警")
-        b.clicked.connect(self.ack_selected)
-        row.addWidget(b)
-        self.alert_detail = QTextEdit()
-        self.alert_detail.setReadOnly(True)
-        self.alert_table.itemSelectionChanged.connect(self._alert_selected)
-        lay.addLayout(row)
-        lay.addWidget(self.alert_detail)
-        self.tabs.addTab(w, TABS[4])
+    def _log_msg(self, text: str, ok: bool):
+        self.log_msg.setText(text)
+        self.log_msg.setStyleSheet(f"color: {COLOR_OK_TEXT}" if ok else
+                                   f"color: {COLOR_ERROR_TEXT}; font-weight: bold")
 
-    @staticmethod
-    def _alert_bucket(a) -> str:
-        return "ack" if a["status"] != "open" else (
-            a["severity"] if a["severity"] in SEVERITY_ORDER else "low")
+    def refresh_comm_log(self):
+        from ..commlog import select
+        try:
+            recs = select(self.svc.log.files(), self._log_filter())
+        except ValueError as exc:
+            self._log_msg(f"筛选条件无效：{exc}", False)
+            return []
+        shown = recs[-LOG_VIEW_LIMIT:]
+        _fill(self.log_table, [[f"{r.date} {r.time}", r.level, r.cat,
+                                f"#{r.assoc}" if r.assoc else "", f"{r.ae}@{r.addr}" if r.ae else "",
+                                r.msg] for r in shown])
+        for i, r in enumerate(shown):
+            color = LEVEL_TEXT_COLOR.get(r.level)
+            if color:
+                for c in (1, 5):
+                    self.log_table.item(i, c).setForeground(QColor(color))
+        if shown:
+            self.log_table.scrollToBottom()
+        self.log_empty.setGeometry(self.log_table.viewport().rect())
+        self.log_empty.setVisible(not shown)
+        self._log_count = (len(shown), len(recs))
+        return shown
 
-    def refresh_alerts(self):
-        rows = self.svc.alerts.list()
-        self._alert_rows = rows
-        acked = [a["status"] != "open" for a in rows]
-        kinds = [kind_for_severity(a["severity"], ack) for a, ack in zip(rows, acked)]
-        _fill(self.alert_table,
-              [[a["id"], a["created_at"], severity_label(a["severity"], ack), a["type"],
-                a["subject"], a["count"], a["status"], a["suggestion"]]
-               for a, ack in zip(rows, acked)],
-              kinds={2: kinds},
-              strips=[None if ack else k for k, ack in zip(kinds, acked)])
-        counts = {key: 0 for key, _ in CHIPS}
-        for a in rows:
-            counts[self._alert_bucket(a)] += 1
-        for key, label in CHIPS:
-            self.alert_chips[key].setText(f"{label} {counts[key]}")
-        self._alert_counts = counts
-        self.alert_empty.setGeometry(self.alert_table.viewport().rect())
-        self.alert_empty.setVisible(not rows)
-        self._apply_alert_filter()
-
-    def toggle_alert_filter(self, key: str):
-        """单选筛选：点已选中的胶囊则取消筛选。"""
-        self._alert_filter = None if self._alert_filter == key else key
-        self._apply_alert_filter()
-
-    def _apply_alert_filter(self):
-        for key, b in self.alert_chips.items():
-            b.setChecked(key == self._alert_filter)
-        for r, a in enumerate(getattr(self, "_alert_rows", [])):
-            self.alert_table.setRowHidden(
-                r, self._alert_filter is not None and self._alert_bucket(a) != self._alert_filter)
-
-    def visible_alert_rows(self) -> list[int]:
-        return [r for r in range(self.alert_table.rowCount()) if not self.alert_table.isRowHidden(r)]
-
-    def _alert_selected(self):
-        r = self.alert_table.currentRow()
-        if 0 <= r < len(getattr(self, "_alert_rows", [])):
-            a = self._alert_rows[r]
-            self.alert_detail.setPlainText(json.dumps(json.loads(a["details_json"]),
-                                                      ensure_ascii=False, indent=2))
-
-    def ack_selected(self):
-        r = self.alert_table.currentRow()
-        if 0 <= r < len(getattr(self, "_alert_rows", [])):
-            self.svc.alerts.ack(self._alert_rows[r]["id"], self.op())
-        self.refresh_alerts()
-        self.refresh_status()
-
-    # ---------------- 审计（只读） ----------------
-    def _build_audit(self):
-        w = QWidget()
-        lay = QVBoxLayout(w)
-        row = QHBoxLayout()
-        for text, fn in (("刷新", self.refresh_audit), ("校验审计链", self.verify_audit),
-                         ("导出 CSV", self.export_audit)):
-            b = _button(text)
-            b.clicked.connect(fn)
-            row.addWidget(b)
-        lay.addLayout(row)
-        self.audit_msg = QLabel("")
-        self.audit_msg.setWordWrap(True)
-        lay.addWidget(self.audit_msg)
-        self.audit_table = _table(["seq", "本地时间", "事件", "行为者", "IP", "对象", "结果", "详情"])
-        lay.addWidget(self.audit_table)
-        self.audit_tab = w
-        self.tabs.addTab(w, TABS[5])
-
-    def refresh_audit(self):
-        rows = self.svc.audit.recent(300)
-        _fill(self.audit_table, [[r["seq"], r["ts_local"], r["event_type"], r["actor"], r["actor_ip"],
-                                  r["target"], r["outcome"], r["details_json"][:200]] for r in rows],
-              kinds={6: [kind_for_outcome(r["outcome"]) for r in rows]})
-
-    def verify_audit(self):
-        rep = self.svc.verify_audit(operator=self.op())
-        self.audit_msg.setText(
-            (f"审计链完整：{rep.entries} 条，链头 {rep.head_seq}:{rep.head_hash}" if rep.ok else
-             "审计链校验失败：" + "；".join(rep.problems[:3])))
-        self.audit_msg.setStyleSheet("" if rep.ok else f"color: {COLOR_ERROR_TEXT}; font-weight: bold")
-        self.refresh_audit()
-        return rep
-
-    def export_audit(self, path: str | None = None):
+    def export_comm_log(self, path: str | None = None):
+        from ..commlog import SOURCE_LABEL, export_log
         if not path:
-            path, _ = QFileDialog.getSaveFileName(self, "导出审计", "audit-export.csv", "CSV (*.csv)")
-        if path:
-            n = self.svc.export_audit(Path(path), operator=self.op())
-            self.audit_msg.setText(f"已导出 {n} 条到 {path}")
+            path, _ = QFileDialog.getSaveFileName(self, "导出通信日志", "dicom-comm-log.log",
+                                                  "日志 (*.log);;CSV (*.csv)")
+        if not path:
+            return None
+        fmt = "csv" if str(path).lower().endswith(".csv") else "log"
+        try:
+            flt = self._log_filter()
+            n = export_log(self.svc.log.files(), Path(path), flt, fmt=fmt,
+                           source=SOURCE_LABEL, ae_title=self.svc.config.ae_title)
+        except (ValueError, OSError) as exc:
+            self._log_msg(f"导出失败：{exc}", False)
+            return None
+        self._log_msg(f"已导出 {n} 行到 {path}（{flt.describe()}，格式 {fmt}）", True)
+        return n
 
     # ---------------- 刷新 ----------------
     def refresh_live(self):
-        self.refresh_status()
-        if self.tabs.currentIndex() == 4:
-            self.refresh_alerts()
+        self.refresh_status()   # 通信日志页不自动轮询（E7），点“刷新”时重新读取
 
     def refresh_all(self):
         self.refresh_status()
         self.refresh_peers()
         self.refresh_library()
-        self.refresh_alerts()
-        self.refresh_audit()
+        self.refresh_comm_log()
 
 
 def run_gui(runtime: Path, autostart: bool = False) -> int:
@@ -675,5 +569,5 @@ def run_gui(runtime: Path, autostart: bool = False) -> int:
     win.show()
     code = app.exec_()
     svc.stop(operator=win.op())
-    svc.db.close()
+    svc.close()
     return code

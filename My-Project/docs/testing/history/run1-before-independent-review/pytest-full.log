@@ -1,7 +1,7 @@
 ============================= test session starts =============================
-platform win32 -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\.venv\Scripts\python.exe
+platform win32 -- Python 3.12.14, pytest-9.2.0, pluggy-1.7.0 -- %USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\.venv\Scripts\python.exe
 cachedir: .pytest_cache
-rootdir: C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project
+rootdir: %USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project
 configfile: pyproject.toml
 testpaths: tests
 collecting ... collected 85 items
@@ -186,7 +186,7 @@ WARNING  pacs.alerts:alerts.py:86 ALERT UNREGISTERED_PEER [medium] peer:X {}
 WARNING  pacs.alerts:alerts.py:86 ALERT UNREGISTERED_PEER [medium] peer:X {}
 WARNING  pacs.alerts:alerts.py:86 ALERT UNREGISTERED_PEER [medium] peer:X {}
 WARNING  pacs.alerts:alerts.py:86 ALERT UNREGISTERED_PEER [medium] peer:X {}
-- generated xml file: C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\docs\testing\logs\junit.xml -
+- generated xml file: %USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\docs\testing\logs\junit.xml -
 =========================== short test summary info ===========================
 PASSED tests/test_alert_audit.py::test_r17_p1_normal_flow_zero_alerts
 PASSED tests/test_alert_audit.py::test_r17_n1_alert_aggregation_and_ack

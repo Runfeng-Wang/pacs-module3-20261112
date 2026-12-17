@@ -35,18 +35,25 @@ def cmd_init(args):
         cfg.port = args.port
     if args.host:
         cfg.host = args.host
-    if args.policy:
-        cfg.retrieve_policy = args.policy
     cfg.save()
-    from .util import load_or_create_key
-    load_or_create_key(cfg.key_dir)
     print(f"runtime 已初始化：{cfg.runtime_dir}")
     _print(cfg.to_json())
 
 
-def cmd_serve(args):
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+def _console_log():
+    """serve：运行日志同时打印到终端，格式与日志文件相同（runlog.LineFormatter）。"""
+    from .runlog import TRACE, LineFormatter
+    h = logging.StreamHandler()
+    h.setFormatter(LineFormatter())
+    h.setLevel(TRACE)
+    lg = logging.getLogger("pacs")
+    lg.addHandler(h)
+    lg.propagate = False
     logging.getLogger("pynetdicom").setLevel(logging.WARNING)
+
+
+def cmd_serve(args):
+    _console_log()
     svc = _svc(args)
     summary = svc.start(operator=args.operator)
     print(f"PACS {svc.config.ae_title} 正在 {svc.config.host}:{svc.config.port} 监听（Ctrl+C 停止）")
@@ -57,7 +64,7 @@ def cmd_serve(args):
     except KeyboardInterrupt:
         pass
     finally:
-        svc.stop(operator=args.operator)
+        svc.close()
         print("已停止")
 
 
@@ -104,50 +111,6 @@ def cmd_peer(args):
     except WhitelistError as exc:
         print(f"错误：{exc}", file=sys.stderr)
         sys.exit(2)
-
-
-def cmd_verify(args):
-    svc = _svc(args)
-    scope = {k: v for k, v in (("study_uid", args.study), ("sop_uid", args.sop),
-                               ("patient_id", args.patient)) if v}
-    rep = svc.verifier.run(scope or None, trigger="manual", operator=args.operator)
-    print(f"核查 {rep['checked']} 个实例：正常 {rep['ok']}，异常实例 {rep['anomalous_instances']}")
-    for f in rep["findings"]:
-        d = dict(f["details"])
-        d.pop("context", None)
-        print(f"- [{f['category']}] 患者 {f['patient_id']} 检查 {f['study_uid']} 实例 {f['sop_uid']}")
-        print("  " + json.dumps(d, ensure_ascii=False, default=str)[:600])
-    sys.exit(1 if rep["findings"] else 0)
-
-
-def cmd_alerts(args):
-    svc = _svc(args)
-    if args.action == "ack":
-        ok = svc.alerts.ack(args.id, args.operator)
-        print("已确认" if ok else "未找到该 open 告警")
-        return
-    rows = svc.alerts.list(args.status)
-    for r in rows:
-        print(f"#{r['id']} {r['created_at']} [{r['severity']}] {r['type']} {r['subject']} "
-              f"x{r['count']} {r['status']}\n   建议：{r['suggestion']}\n   详情：{r['details_json'][:400]}")
-    print(f"共 {len(rows)} 条")
-
-
-def cmd_audit(args):
-    svc = _svc(args)
-    if args.action == "verify":
-        rep = svc.verify_audit(args.expect_head, operator=args.operator)
-        _print(rep.to_dict())
-        sys.exit(0 if rep.ok else 1)
-    elif args.action == "head":
-        print(svc.audit.head_string())
-    elif args.action == "export":
-        n = svc.export_audit(Path(args.out), operator=args.operator)
-        print(f"已导出 {n} 条到 {args.out}")
-    elif args.action == "tail":
-        for r in reversed(svc.audit.recent(args.n)):
-            print(f"{r['seq']:>6} {r['ts_local']} {r['event_type']:<26} {r['actor']:<12} "
-                  f"{r['actor_ip']:<15} {r['target'][:40]:<40} {r['outcome']} {r['details_json'][:160]}")
 
 
 def cmd_synth(args):
@@ -201,18 +164,59 @@ def cmd_sim(args):
         _print({k: (hex(v) if k == "final" and v is not None else v) for k, v in out.items()})
 
 
-def cmd_tamper(args):
-    from .sim import tamper
-    svc = _svc(args)
-    print("【演示用篡改注入：绕过 PACS 直接改库内数据】")
-    if args.kind == "pixel":
-        _print(tamper.flip_pixel_byte(svc, args.sop))
-    elif args.kind == "studydate":
-        _print(tamper.set_element(svc, args.sop, "StudyDate", args.value or "20260101"))
-    elif args.kind == "delete":
-        _print(tamper.delete_file(svc, args.sop))
-    elif args.kind == "index-name":
-        _print(tamper.edit_index_patient_name(svc, args.patient, args.value or "FAKE^NAME"))
+def _log_filter(args):
+    from .commlog import LogFilter, parse_categories, parse_time_bound
+    return LogFilter(since=parse_time_bound(args.since), until=parse_time_bound(args.until, upper=True),
+                     ae=args.ae, min_level=args.level or "TRACE",
+                     categories=parse_categories(args.category), contains=args.contains)
+
+
+def cmd_log(args):
+    """通信日志：level（查看 / 切换 dicom 级别）、show（终端查看）、export（导出）。"""
+    from .commlog import SOURCE_LABEL, export_log, select
+    from .runlog import DICOM_LEVELS, validate_dicom_level
+    cfg = PacsConfig.load(_runtime(args))
+    if args.action == "level":
+        if not args.value:
+            print(f"dicom 日志级别：{cfg.dicom_log_level}（可选：{' / '.join(DICOM_LEVELS)}）")
+            return
+        try:
+            new = validate_dicom_level(args.value)
+        except ValueError as exc:
+            print(f"错误：{exc}", file=sys.stderr)
+            sys.exit(2)
+        svc = _svc(args)
+        try:
+            svc.set_dicom_log_level(new, operator=args.operator)
+        finally:
+            svc.close()
+        print(f"dicom 日志级别已设为 {new}（已写入 {cfg.config_path.name}）。"
+              "若服务正在另一个进程中运行，重启后生效；控制台内嵌服务可在“通信日志”页即时切换。")
+        return
+    try:
+        flt = _log_filter(args)
+    except ValueError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        sys.exit(2)
+    from .runlog import LOG_BACKUPS
+    files = [cfg.log_path.with_name(f"{cfg.log_path.name}.{i}") for i in range(LOG_BACKUPS, 0, -1)]
+    files = [f for f in files if f.exists()] + ([cfg.log_path] if cfg.log_path.exists() else [])
+    if args.action == "show":
+        recs = select(files, flt)[-args.n:]
+        for r in recs:
+            print(r.text)
+        print(f"-- 显示 {len(recs)} 条（{flt.describe()}；日志文件 {cfg.log_path}）", file=sys.stderr)
+        return
+    if not args.out:
+        print("错误：export 需要 --out <文件>", file=sys.stderr)
+        sys.exit(2)
+    try:
+        n = export_log(files, Path(args.out), flt, fmt=args.format, source=SOURCE_LABEL,
+                       ae_title=cfg.ae_title)
+    except ValueError as exc:
+        print(f"错误：{exc}", file=sys.stderr)
+        sys.exit(2)
+    print(f"已导出 {n} 行到 {args.out}（{flt.describe()}，格式 {args.format}）")
 
 
 def cmd_gui(args):
@@ -234,7 +238,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("init", help="初始化 runtime 与配置")
     s.add_argument("--ae"); s.add_argument("--port", type=int); s.add_argument("--host")
-    s.add_argument("--policy", choices=["block", "allow"])
     s.set_defaults(func=cmd_init)
     sub.add_parser("serve", help="前台运行 DICOM SCP").set_defaults(func=cmd_serve)
     sub.add_parser("status", help="显示状态与计数").set_defaults(func=cmd_status)
@@ -245,23 +248,6 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--roles", nargs="*", help="STORE QUERY RETRIEVE MOVE_DEST")
     s.add_argument("--description")
     s.set_defaults(func=cmd_peer)
-
-    s = sub.add_parser("verify", help="完整性核查（有异常时退出码 1）")
-    s.add_argument("--study"); s.add_argument("--sop"); s.add_argument("--patient")
-    s.set_defaults(func=cmd_verify)
-
-    s = sub.add_parser("alerts", help="告警列表 / 确认")
-    s.add_argument("action", choices=["list", "ack"], nargs="?", default="list")
-    s.add_argument("--status", choices=["open", "acknowledged"])
-    s.add_argument("--id", type=int)
-    s.set_defaults(func=cmd_alerts)
-
-    s = sub.add_parser("audit", help="审计校验 / 链头 / 导出 / 查看")
-    s.add_argument("action", choices=["verify", "head", "export", "tail"])
-    s.add_argument("--expect-head", help="带外记录的链头 SEQ:HASH")
-    s.add_argument("--out", default="audit-export.csv")
-    s.add_argument("-n", type=int, default=30)
-    s.set_defaults(func=cmd_audit)
 
     s = sub.add_parser("synth", help="生成合成 DICOM（不含真实患者数据）")
     s.add_argument("out"); s.add_argument("--ct", type=int, default=20)
@@ -279,10 +265,21 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("files", nargs="*")
     s.set_defaults(func=cmd_sim)
 
-    s = sub.add_parser("tamper", help="演示用篡改注入（绕过系统直接改库）")
-    s.add_argument("kind", choices=["pixel", "studydate", "delete", "index-name"])
-    s.add_argument("--sop"); s.add_argument("--patient"); s.add_argument("--value")
-    s.set_defaults(func=cmd_tamper)
+    s = sub.add_parser("log", help="DICOM 通信日志：查看 / 切换级别 / 导出")
+    s.add_argument("action", choices=["level", "show", "export"],
+                   help="level [INFO|TRACE]：查看或切换 dicom 级别；show：终端查看；export：导出到文件")
+    s.add_argument("value", nargs="?", help="level 的取值：INFO 或 TRACE")
+    s.add_argument("--out", help="export 的目标文件")
+    s.add_argument("--format", choices=["log", "csv"], default="log", help="导出格式（默认 log）")
+    s.add_argument("--since", help="起始时间：YYYY-MM-DD HH:MM[:SS] 或 HH:MM[:SS]（当天）")
+    s.add_argument("--until", help="截止时间（含），格式同 --since")
+    s.add_argument("--ae", help="只要该对端 AE 的记录（精确匹配）")
+    s.add_argument("--level", choices=["TRACE", "INFO", "WARNING", "ERROR"],
+                   help="最低级别（默认 TRACE，即全部）")
+    s.add_argument("--category", help="dicom（默认）、all，或逗号分隔：dicom,store,admin,service")
+    s.add_argument("--contains", help="只要包含该文字的记录（不区分大小写）")
+    s.add_argument("-n", type=int, default=50, help="show 显示的最近条数（默认 50）")
+    s.set_defaults(func=cmd_log)
 
     s = sub.add_parser("gui", help="PyQt5 管理控制台")
     s.add_argument("--autostart", action="store_true", help="打开后立即启动内嵌服务")

@@ -22,8 +22,7 @@ def _step(n, title):
 
 def run_demo(runtime: Path, keep: bool = False) -> int:
     logging.getLogger("pynetdicom").setLevel(logging.CRITICAL)
-    # 告警已在步骤中打印并持久化；不再向 stderr 重复输出
-    logging.getLogger("pacs").setLevel(logging.ERROR)
+    # 运行日志 / 通信日志写入 runtime/logs/pacs.log，演示结束时导出；不向终端重复输出
     runtime = Path(runtime).resolve()
     if runtime.exists() and not keep:
         if not (runtime / "pacs.json").exists() and any(runtime.iterdir()):
@@ -31,7 +30,7 @@ def run_demo(runtime: Path, keep: bool = False) -> int:
             return 2
         shutil.rmtree(runtime)
     from .service import PacsService
-    from .sim import synth, tamper
+    from .sim import synth
     from .sim.scu import ModalitySim, WorkstationSim, identifier
 
     cfg = PacsConfig.load(runtime)
@@ -95,7 +94,7 @@ def run_demo(runtime: Path, keep: bool = False) -> int:
         _step(6, "C-MOVE 到已登记工作站 WS_SIM_1，并比对收到的哈希")
         ws1 = WorkstationSim("WS_SIM_1", port + 1).start_scp()
         _, out = ws1.move(host, port, identifier("STUDY", StudyInstanceUID=ct_study), "WS_SIM_1")
-        same = all(r.dataset_sha256 == svc.verifier.instance_row(u)["dataset_sha256"]
+        same = all(r.dataset_sha256 == svc.instance_row(u)["dataset_sha256"]
                    for u, r in ws1.received.items())
         print(f"  final=0x{out['final']:04X} 完成={out['completed']} 失败={out['failed']} 收到={len(ws1.received)} 哈希一致={same}")
         check("C-MOVE 完成 20、失败 0、哈希一致",
@@ -117,45 +116,39 @@ def run_demo(runtime: Path, keep: bool = False) -> int:
         check("ROGUE 被 RJ(1,1,3) 拒绝", r.rejected and r.reason == 3)
         check("未登记目的地返回 0xA801", bad["final"] == 0xA801)
 
-        _step(9, "全量完整性核查（正常操作之后，期望 0 异常）")
-        rep = svc.verifier.run(operator="demo")
-        print(f"  核查 {rep['checked']}，异常实例 {rep['anomalous_instances']}")
-        check("正常操作后 0 异常", rep["anomalous_instances"] == 0)
+        _step(9, "重复与冲突：同一实例重发（幂等成功）；同 UID 不同像素（0xC010 并隔离）")
+        import pydicom
+        first = data["CT_SYN0001"][0]
+        r1 = ModalitySim("CT_SIM_1").send([first], host, port)
+        ds = pydicom.dcmread(first)
+        px = bytearray(ds.PixelData)
+        px[0] ^= 0xFF
+        ds.PixelData = bytes(px)
+        r2 = ModalitySim("CT_SIM_1").send([ds], host, port)
+        nq = svc.db.scalar("SELECT COUNT(*) FROM quarantine WHERE reason='UID_CONFLICT'")
+        print(f"  重发同一实例：0x{r1.statuses[0][0]:04X}；同 UID 不同像素：0x{r2.statuses[0][0]:04X}；隔离记录 {nq} 条")
+        check("重发返回 0x0000", r1.statuses[0][0] == 0)
+        check("冲突返回 0xC010 并隔离", r2.statuses[0][0] == 0xC010 and nq == 1)
 
-        _step(10, "【篡改注入】绕过 PACS 改 1 张 CT 的像素、另 1 张的 StudyDate，然后核查")
-        ct_rows = svc.verifier.instance_rows({"study_uid": ct_study})
-        t1 = tamper.flip_pixel_byte(svc, ct_rows[2]["sop_uid"])
-        t2 = tamper.set_element(svc, ct_rows[4]["sop_uid"], "StudyDate", "20261106")
-        print(f"  已改像素：{Path(t1['file']).name}；已改 StudyDate：{t2['before']} -> {t2['after']}")
-        rep = svc.verifier.run(operator="demo")
-        for f in rep["findings"]:
-            d = f["details"]
-            extra = d.get("regions") or [c for c in d.get("changes", []) if c.get("key_field")]
-            print(f"  [{f['category']}] 实例 {f['sop_uid'][-12:]} -> {extra}")
-        cats = sorted({f["category"] for f in rep["findings"]})
-        check("检出 PIXEL_CHANGED 与 METADATA_CHANGED", cats == ["METADATA_CHANGED", "PIXEL_CHANGED"])
-
-        _step(11, "再次 C-MOVE：异常影像被阻断")
-        ws1.clear()
-        _, out2 = ws1.move(host, port, identifier("STUDY", StudyInstanceUID=ct_study), "WS_SIM_1")
-        print(f"  final=0x{out2['final']:04X} 完成={out2['completed']} 失败={out2['failed']} 失败列表={len(out2['failed_uids'])}")
-        check("阻断 2 张：0xB000、失败 2", out2["final"] == 0xB000 and out2["failed"] == 2)
-        ws1.stop_scp()
-
-        _step(12, "审计链校验与导出")
-        a = svc.verify_audit(operator="demo")
-        print(f"  ok={a.ok} 条数={a.entries} 链头={a.head_seq}:{a.head_hash[:16]}…（可带外记录）")
-        n = svc.export_audit(runtime / "audit-export.csv", operator="demo")
-        print(f"  已导出 {n} 条 -> {runtime / 'audit-export.csv'}")
-        check("审计链完整", a.ok)
-
-        _step(13, "当前告警")
-        for al in svc.alerts.list():
-            print(f"  #{al['id']} [{al['severity']}] {al['type']} {al['subject'][:60]} x{al['count']}")
+        _step(10, "导出本次演示的 DICOM 通信日志（pacs log export 的同一函数）")
+        from .commlog import SOURCE_LABEL, LogFilter, export_log
+        out_log = runtime / "comm-log-export.log"
+        n = export_log(svc.log.files(), out_log, LogFilter(), source=SOURCE_LABEL,
+                       ae_title=cfg.ae_title)
+        print(f"  已导出 {n} 行 -> <runtime>/{out_log.name}")
+        text = out_log.read_text(encoding="utf-8")
+        for key in ("Association accepted", "Association rejected", "Sent C-STORE-RSP",
+                    "Sent C-FIND-RSP", "Sent C-MOVE-RSP", "Sent C-GET-RSP"):
+            line = next((ln for ln in text.splitlines() if key in ln), "")
+            print(f"  {line[:200]}")
+        check("通信日志含关联接受、拒绝与 STORE/FIND/MOVE/GET 响应",
+              all(k in text for k in ("Association accepted", "Association rejected",
+                                      "Sent C-STORE-RSP", "Sent C-FIND-RSP", "Sent C-MOVE-RSP",
+                                      "Sent C-GET-RSP")))
         print(f"\n状态：{svc.status()}")
     finally:
         svc.stop(operator="demo")
-        svc.db.close()
+        svc.close()
     passed = sum(1 for _, ok in checks if ok)
     print(f"\n演示自检：{passed}/{len(checks)} 通过")
     return 0 if passed == len(checks) else 1

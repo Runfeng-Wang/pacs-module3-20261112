@@ -11,7 +11,7 @@ from pydicom.uid import CTImageStorage, DeflatedExplicitVRLittleEndian
 from pynetdicom import AE
 from pynetdicom.sop_class import StorageCommitmentPushModel, Verification
 
-from conftest import free_port
+from conftest import free_port, redact
 from pacs_server.sim import synth
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -90,7 +90,7 @@ def test_r21_p1_dcmtk_interop(pacs, tmp_path, actual):
     def px_ok(d):
         files = [p for p in d.iterdir() if p.is_file()]
         ok = all(__import__("hashlib").sha256(bytes(dcmread(p).PixelData)).hexdigest() ==
-                 pacs.svc.verifier.instance_row(str(dcmread(p).SOPInstanceUID))["pixel_sha256"]
+                 pacs.svc.instance_row(str(dcmread(p).SOPInstanceUID))["pixel_sha256"]
                  for p in files)
         return len(files), ok
 
@@ -99,10 +99,10 @@ def test_r21_p1_dcmtk_interop(pacs, tmp_path, actual):
     log += [f"movescu rc={rc_m} files={nm} pixel_ok={okm}", f"getscu rc={rc_g} files={ng} pixel_ok={okg}",
             f"未登记 echoscu rc={rc_r} rejected={'Rejected' in out_r or 'rejected' in out_r}"]
     (ROOT / "docs" / "testing" / "logs").mkdir(parents=True, exist_ok=True)
-    (ROOT / "docs" / "testing" / "logs" / "dcmtk-interop.log").write_text(
+    (ROOT / "docs" / "testing" / "logs" / "dcmtk-interop.log").write_text(redact(
         "\n\n".join([f"== echoscu ==\n{out_e}", f"== storescu ==\n{out_s}", f"== findscu ==\n{out_f}",
                      f"== movescu ==\n{out_m}", f"== getscu ==\n{out_g}",
-                     f"== echoscu (未登记 AE) ==\n{out_r}"]), encoding="utf-8")
+                     f"== echoscu (未登记 AE) ==\n{out_r}"])), encoding="utf-8")
     actual("；".join(log))
     assert rc_e == 0 and rc_s == 0 and rc_f == 0 and n_find == 1
     assert rc_m == 0 and nm == 3 and okm

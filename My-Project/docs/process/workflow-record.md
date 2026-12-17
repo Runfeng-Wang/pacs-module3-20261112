@@ -75,7 +75,7 @@ Python 3.12.14；pydicom 3.0.2；pynetdicom 3.0.4；numpy 2.5.4；PyQt5 5.15.11�
 | 证据 | 位置 |
 |---|---|
 | 测试报告 | `docs/testing/test-report.md` |
-| 原始日志 | `docs/testing/logs/`（pytest-full.log、junit.xml、demo-run.log、cli-smoke.log、cli-help.log、dcmtk-interop.log） |
+| 原始日志 | `docs/testing/logs/`（pytest-full.log、junit.xml、demo-run.log、cli-help.log、dcmtk-interop.log；2026-11-12 的 cli-smoke.log 等旧日志已移到 `docs/testing/history/run2-before-scope-cut-20261112/`） |
 | OpenSpec CLI 日志 | `docs/process/logs/` |
 | GUI 截图 | `docs/evidence/screenshots/`（离屏，E4） |
 | 讨论记录 | `docs/requirements-discussion/` |
@@ -84,7 +84,7 @@ Python 3.12.14；pydicom 3.0.2；pynetdicom 3.0.4；numpy 2.5.4；PyQt5 5.15.11�
 
 - 复核需求定义文档与核心代码，确认能够现场解释。
 - 填写学员号、姓名、组员、个人贡献、项目小结。
-- 完成真人 GUI 验收，以及与 A / C 组的真实联调（如课程安排）。
+- 完成其余页面的真人 GUI 验收（服务状态页已于 2026-12-16 由用户核对，见第 16 节），以及与 A / C 组的真实联调（如课程安排）。
 - 决定是否接受 D1–D22 等实验基线假设，并向信息科 / 影像科确认待确认问题。
 
 ## 8. 第 3 轮：独立复核后修复（2026-11-12）
@@ -190,3 +190,55 @@ Codex 说明：全程固定 `claude-opus-5-5` / xhigh；只向 Claude 发过前�
   - TC-DOC-4 改为以 `openspec/specs/`（加进行中的 change）为来源；
   - README、需求定义文档、交付说明等文档中的路径改为指向规格库或归档目录；
   - 历史讨论记录与日志不改写。
+
+## 12. 按 week11 需求评审精简范围：change `reduce-scope-week11-review`（2026-12-10 起草，2026-12-16 实施并归档）
+
+- 来源：用户转述 week11 需求评审时老师的意见（老师原话没有书面记录）。用户 2026-12-10 的消息说老师表示“只需要完成白名单准入，接受入库，连通，查阅调阅。不用做完整性、告警、审计”；
+  2026-12-16 用户更正：老师看过汇报 PPT 后说“不需要审计，只需要可以接受A来的，存储，查找，给C，还有白名单准入的功能就可以”，并说明“并不是说MOVE和GET二选一”。
+  用户明确要求“只对项目进行改动”“把冗余的功能删掉”。
+- 决定：C-ECHO / C-STORE / C-FIND / C-MOVE / C-GET 五种服务全部保留（“给 C”两种方式都可，C 组任选其一）；删除完整性基线与核查、篡改注入、告警、审计日志链及其界面、命令、配置和测试。
+- 规格：R14–R18、R22、R23 删除（integrity-verification、alert-audit 两个 capability 退役）；R2、R5、R7、R8、R13、R20、R24 以同编号新标题重写（OpenSpec 的 MODIFIED 不能删除场景，因此用 REMOVED + ADDED）；R1、R3、R4、R10、R11、R12、R19、R21 修改（审计 / 告警断言改为运行日志断言，新增 TC-R11-P2、TC-R19-N2、TC-R21-N3）。
+- 实现（Claude 生成）：
+  - 删除 `integrity.py`、`alerts.py`、`audit.py`、`sim/tamper.py` 与对应测试文件；`db.py` 删除五张表，instances 表增加三列哈希（旧 runtime 打开时报 SchemaError，提示重新初始化）；
+  - 新增 `runlog.py`（运行日志，dicom / store / admin / service 四个类别），原来写审计 / 告警的地方改为写日志；操作员默认记为 `local-operator`，不再读取 Windows 用户名；
+  - 控制台只保留服务状态、白名单、影像库三个基础页面；命令行删除 verify / alerts / audit / tamper；演示改为 10 步、自检 9 项。
+- 精简前的完整项目备份在 `work/submission/My-Project.bak-20261210-before-scope-cut/`（不随提交）。
+
+## 13. DICOM 通信日志：change `add-dicom-comm-log`（2026-12-16 实施并归档）
+
+- 来源：2026-12-10 模块三作业（用户以图片发送）：在 DICOM 网络通信中记录通信时间、双方 AE Title、对端 IP 端口、关联建立或拒绝结果、协商的 SOP Class 与传输语法、操作的状态码、耗时与错误信息；能区分“传输语法未获接受”与“接收端返回存储失败”、“查询成功但无匹配”与“查询失败”；在软件中加入通信日志导出；提交不同联调场景的通信日志和最新 `/My-Project`（含 openspec）。
+- 规格：新 capability `dicom-comm-log`，R25 关联与协商、R26 DIMSE 操作、R27 级别开关与查看、R28 导出，共 19 个场景。
+- 实现（Claude 生成）：
+  - `netserver.py` 用 pynetdicom 的 EVT_DIMSE_RECV / EVT_DIMSE_SENT 与关联事件记录每个请求和最终响应，按 Message ID 计时；关联号 `#N`、出站 `#N>out`；所有日志代码包在 try 中，日志失败不影响协议；
+  - `commlog.py`：状态码含义与级别、日志解析、筛选、导出（log / CSV）；命令 `pacs log level|show|export`；控制台新增“通信日志”页；
+  - 实施中发现：pynetdicom 的 A_ASSOCIATE 原语没有 `implementation_version_name` 属性，TRACE 级别记录提议时会抛异常导致协商挂起 → 改为从 `assoc.requestor` 读取并加 try。
+  - `scripts/run_comm_scenarios.py` 生成联调场景的通信日志与 `场景索引.md`（本机回环，不是跨组联调）：最初 20 个场景，对端为 DCMTK 3.7.1 与 pynetdicom 模拟器；Orthanc 场景 21–31 见第 15 节。
+- Orthanc：作业建议打开 Orthanc 等测试软件的日志开关。最初本机没有 Orthanc，下载需用户许可，所以第一版提交包没有 Orthanc 日志；用户同意下载后补上（第 15 节）。
+
+## 14. 两个 change 的验证与归档（2026-12-16）
+
+- 测试：`scripts/run-tests.ps1` 全量通过（用例数见 `docs/testing/test-report.md`）；TC-DOC-4 改为按“主规格 + 进行中 change 的 delta”计算生效需求，并核对生效需求恰为 R1–R13、R19–R21、R24–R28，不再读取项目外的需求定义文档。
+- 隐私：测试记录、原始日志与导出文件头不再写本机用户目录（替换为 `%USERPROFILE%` / `<runtime>`）；历史日志做了同样的替换（见 `docs/testing/history/run2-before-scope-cut-20261112/README.md`）。
+- 归档（日志见 `logs/openspec-05-archive-20261216.log`）：
+  - 计划先归档 reduce-scope 再归档 add-dicom-comm-log；第一次归档 reduce-scope 时 CLI 拒绝（alert-audit 的需求被全部删除，需要在 `.openspec.yaml` 中声明 `retire_capabilities: true`），未改任何文件；
+  - add-dicom-comm-log 随后归档成功（两个 change 没有重叠的需求，顺序不影响结果），之后把 dicom-comm-log 主规格中 CLI 生成的占位 Purpose 改为正式说明；
+  - 加上 `retire_capabilities: true` 后 reduce-scope 归档成功，integrity-verification 与 alert-audit 两份主规格退役；
+  - 归档后按编号重排 dicom-access-control 与 image-ingest 主规格中的需求顺序，更新 admin-console 的 Purpose；`openspec validate --all --strict` 6/6 通过。
+- 未执行：真实跨组联调（X）、真人 GUI 验收（H）。项目外的需求定义文档、PRD、子系统图与录音未改。（Orthanc 日志已在第 15 节补上；服务状态页的真人检查见第 16 节。）
+
+## 15. Orthanc 对端场景（2026-12-16，用户同意下载后）
+
+- 用户指令：“可以，你下载 Orthanc 补上日志吧”。
+- 下载：`Orthanc.exe` 1.13.1（官方 Windows 64 位版本，来源 `https://orthanc.uclouvain.be/downloads/windows-64/orthanc/1.13.1/Orthanc.exe`），29,054,976 字节，SHA-256 `34cec0bb4eadacb47938b0c7c89c934b241e67b66998869c0bb52821b819e384`；文件没有 Authenticode 签名（版本信息为 The Orthanc project 1.13）。放在 `work/tools/orthanc/1.13.1/`，不随提交包；没有安装为 Windows 服务，也没有改系统设置。
+- 摸底：先用最小配置在本机启动，确认 `--verbose --trace-dicom --logfile=…` 的日志内容，并逐个试探 REST 接口 `/modalities/{id}/echo|store|query|move|get` 与 PACS_B 的交互；`--openapi` 与 `--cheatsheet` 两个导出接口文档的参数在本机都异常退出（退出码 139），未使用。
+- 实现（Claude 生成）：`run_comm_scenarios.py` 增加 `OrthancPeer`：在临时目录写配置（HTTP 只绑定 127.0.0.1、`RemoteAccessAllowed=false`、随机端口、登记 `pacs_b` / `pacs_b_rogue`（本端 AE 改为未登记的 ORTHANC_ROGUE）/ `pacs_b_wrong_called`（对端 AET 写成 WRONG_AE））后以命令行启动，PACS_B 白名单登记 `ORTHANC`；新增场景 21–31；每个场景按 orthanc.log 的字节位置截取片段，与 REST 请求 / 响应一起保存，并对 Orthanc 日志也做自动判定；Orthanc 日志与 REST 记录写入前把临时目录、用户目录替换为占位符。`src/` 未改动。
+- 结果：31 个场景全部符合（含 Orthanc 的 11 个）。Orthanc 侧日志清楚地区分了两组诊断用例：存储失败时为 `DIMSE Status : 0xa700` 与 `C-STORE SCU … failed with DIMSE status 0xA700`；查询无匹配时只有最终 `0x0000: Success: Matching is complete`、REST 返回 200 且应答数为 0；查询失败时为 `0xa900` 与 `C-FIND SCU … failed`、REST 返回 500。
+- 如实说明：Orthanc 的动作由 REST 触发，不是在它的界面上人工操作；“传输语法未获接受”无法用 Orthanc 复现（它总会附带备选传输语法），仍以 pynetdicom 演示；Orthanc 的 DICOM 端口在运行期间监听本机所有网卡（配置样例中没有找到绑定地址选项），Windows 可能弹出防火墙提示，Claude 未操作任何系统对话框。
+
+## 16. 真人界面检查：服务状态页（2026-12-16）
+
+- 起因：用户要求“指导我去做真人界面验收，一步一步”。Claude 拟了 8 步检查（H-01 至 H-08），并准备了专用 runtime `runtime/h-accept`：用 `pacs demo` 生成合成数据，另用 `pacs synth` 生成 11 张备用图。
+- 用户操作：在 PowerShell 中启动控制台，核对服务状态页，报告“都一致，不过确实文字还是怪怪的，懒得改了”，并发来截图。
+- 记录：`docs/testing/human-gui-acceptance.md`。截图存为 `docs/evidence/human/H-01-服务状态页-真实窗口-20261216.png`，存档前裁掉了显示本机用户目录的标题栏。
+- 结果：服务状态页的 10 项显示与预期一致；用户反映文字观感欠佳，按用户决定本期不改。
+- 未执行：H-02 至 H-08（白名单、影像库、通信日志三页，以及启停、导出等操作），用户在 H-01 之后结束了检查。这些项目仍只有离屏自动化冒烟（E4）。

@@ -22,13 +22,13 @@ Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 Read the current contents of these files before creating this artifact (re-read them from disk even if you saw them earlier - they may have been edited):
 
 <dependency id="proposal" status="missing">
-  <path>C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\proposal.md</path>
+  <path>%USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\proposal.md</path>
   <description>Initial proposal document outlining the change</description>
 </dependency>
 </dependencies>
 
 <output>
-Write to: C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\specs\**\*.md
+Write to: %USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\openspec\changes\add-pacs-image-server\specs\**\*.md
 </output>
 
 <instruction>

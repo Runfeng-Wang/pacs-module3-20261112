@@ -1,7 +1,8 @@
-"""级别 / 结果 / 状态徽章：配色表、取值映射、WCAG 对比度与绘制委托（add-console-severity-badges）。
+"""白名单状态徽章（R24）：配色表、取值映射、WCAG 对比度与绘制委托。
 
-所有徽章颜色只定义在 PALETTE 一处；style.qss 中的胶囊按钮颜色与此保持一致。
-颜色从不单独承载信息：徽章始终显示文字，圆点与行首色条只是额外线索。
+所有徽章颜色只定义在 PALETTE 一处。颜色从不单独承载信息：徽章始终显示文字，圆点只是额外线索。
+告警级别、核查类别、审计结果三类徽章已随 reduce-scope-week11-review 删除。
+徽章种类不在配色表中时按中性灰绘制，不报错、不留空。
 """
 
 from __future__ import annotations
@@ -12,9 +13,7 @@ from PyQt5.QtCore import QRectF, QSize, Qt
 from PyQt5.QtGui import QColor, QFontMetrics, QPainter, QPalette, QPen
 from PyQt5.QtWidgets import QApplication, QStyle, QStyledItemDelegate, QStyleOptionViewItem
 
-from ..alerts import ALERT_TYPES
-
-KIND_ROLE = Qt.UserRole + 1      # 单元格徽章种类（high / medium / low / success / neutral）
+KIND_ROLE = Qt.UserRole + 1      # 单元格徽章种类（success / neutral）
 STRIP_ROLE = Qt.UserRole + 2     # 行首色条种类（只在第 0 列读取）
 
 
@@ -26,38 +25,14 @@ class Swatch:
 
 
 PALETTE: dict[str, Swatch] = {
-    "high": Swatch("#fde8e8", "#b42318", "#d92d20"),
-    "medium": Swatch("#fff1cc", "#8a4b00", "#f79009"),
-    "low": Swatch("#e8eef7", "#344e74", "#5b7db1"),
     "success": Swatch("#e6f4ea", "#146c2e", "#2da44e"),
     "neutral": Swatch("#eef0f2", "#57606a", "#8c959f"),
 }
 
-SEVERITY_TEXT = {"high": "高", "medium": "中", "low": "低"}
-ACK_TEXT = "已确认"
-OUTCOME_KIND = {"success": "success", "failure": "high", "warning": "medium",
-                "info": "low", "cancelled": "low"}
 
-
-def kind_for_severity(severity: str | None, acknowledged: bool = False) -> str:
-    if acknowledged:
-        return "neutral"
-    return severity if severity in SEVERITY_TEXT else "neutral"
-
-
-def severity_label(severity: str | None, acknowledged: bool = False) -> str:
-    if acknowledged:
-        return ACK_TEXT
-    return SEVERITY_TEXT.get(severity or "", severity or "")
-
-
-def kind_for_outcome(outcome: str | None) -> str:
-    return OUTCOME_KIND.get(outcome or "", "neutral")
-
-
-def kind_for_category(category: str | None) -> str:
-    entry = ALERT_TYPES.get(category or "")
-    return kind_for_severity(entry[0]) if entry else "neutral"
+def swatch_for(kind) -> Swatch:
+    """配色表之外的种类一律按中性灰（R24：不报错、不留空）。"""
+    return PALETTE.get(kind, PALETTE["neutral"])
 
 
 def kind_for_enabled(enabled: bool) -> tuple[str, str]:
@@ -99,7 +74,7 @@ class BadgeDelegate(QStyledItemDelegate):
 
     def paint(self, painter: QPainter, option, index):
         kind = index.data(KIND_ROLE)
-        if kind not in PALETTE:
+        if kind is None:
             strip = index.column() == 0 and index.data(STRIP_ROLE) in PALETTE
             if not strip:
                 super().paint(painter, option, index)
@@ -119,7 +94,7 @@ class BadgeDelegate(QStyledItemDelegate):
                              QFontMetrics(opt.font).elidedText(text, Qt.ElideRight, r.width()))
             painter.restore()
             return
-        sw = PALETTE[kind]
+        sw = swatch_for(kind)
         text = str(index.data(Qt.DisplayRole) or "")
         painter.save()
         painter.setRenderHint(QPainter.Antialiasing, True)
@@ -154,7 +129,7 @@ class BadgeDelegate(QStyledItemDelegate):
 
     def sizeHint(self, option, index):
         base = super().sizeHint(option, index)
-        if index.data(KIND_ROLE) not in PALETTE:
+        if index.data(KIND_ROLE) is None:
             return base
         f = option.font
         f.setBold(True)

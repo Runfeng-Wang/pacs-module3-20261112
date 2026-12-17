@@ -13,13 +13,13 @@ XMIT: .
 I: checking input files ...
 I: Requesting Association
 I: Association Accepted (Max Send PDV: 16372)
-I: Sending file: C:\Users\runru\AppData\Local\Temp\pytest-of-runru\pytest-88\test_r21_p1_dcmtk_interop0\ct\CT_1.2.826.0.1.3680043.8.498.15057754867481835703883971986178642289.dcm
+I: Sending file: %USERPROFILE%\AppData\Local\Temp\pytest-of-%USERNAME%\pytest-102\test_r21_p1_dcmtk_interop0\ct\CT_1.2.826.0.1.3680043.8.498.19545566920926175048391288119279745659.dcm
 I: Sending Store Request (MsgID 1, CT)
 I: Received Store Response (Success)
-I: Sending file: C:\Users\runru\AppData\Local\Temp\pytest-of-runru\pytest-88\test_r21_p1_dcmtk_interop0\ct\CT_1.2.826.0.1.3680043.8.498.51935799093180912212414007770847481144.dcm
+I: Sending file: %USERPROFILE%\AppData\Local\Temp\pytest-of-%USERNAME%\pytest-102\test_r21_p1_dcmtk_interop0\ct\CT_1.2.826.0.1.3680043.8.498.86376318664649879312296715094217242885.dcm
 I: Sending Store Request (MsgID 2, CT)
 I: Received Store Response (Success)
-I: Sending file: C:\Users\runru\AppData\Local\Temp\pytest-of-runru\pytest-88\test_r21_p1_dcmtk_interop0\ct\CT_1.2.826.0.1.3680043.8.498.14703878380710131503509221777242226414.dcm
+I: Sending file: %USERPROFILE%\AppData\Local\Temp\pytest-of-%USERNAME%\pytest-102\test_r21_p1_dcmtk_interop0\ct\CT_1.2.826.0.1.3680043.8.498.25824510246879284149848482177712242024.dcm
 I: Sending Store Request (MsgID 3, CT)
 I: Received Store Response (Success)
 I: Releasing Association
@@ -47,7 +47,7 @@ I: (0008,0005) CS [ISO_IR 192]                             #  10, 1 SpecificChar
 I: (0008,0052) CS [STUDY ]                                 #   6, 1 QueryRetrieveLevel
 I: (0008,0054) AE [PACS_B]                                 #   6, 1 RetrieveAETitle
 I: (0010,0020) LO [SYN0001 ]                               #   8, 1 PatientID
-I: (0020,000d) UI [1.2.826.0.1.3680043.8.498.45604259237219182870314228628043994885] #  64, 1 StudyInstanceUID
+I: (0020,000d) UI [1.2.826.0.1.3680043.8.498.49180707626685708663599911070552222804] #  64, 1 StudyInstanceUID
 I: (0020,1208) IS [3 ]                                     #   2, 1 NumberOfStudyRelatedInstances
 I: 
 I: Received Final Find Response (Success)
@@ -66,7 +66,7 @@ I:
 I: # Dicom-Data-Set
 I: # Used TransferSyntax: Little Endian Explicit
 I: (0008,0052) CS [STUDY]                                  #   6, 1 QueryRetrieveLevel
-I: (0020,000d) UI [1.2.826.0.1.3680043.8.498.45604259237219182870314228628043994885] #  64, 1 StudyInstanceUID
+I: (0020,000d) UI [1.2.826.0.1.3680043.8.498.49180707626685708663599911070552222804] #  64, 1 StudyInstanceUID
 I: 
 I: Sub-Association Received
 I: Sub-Association Acknowledged (Max Send PDV: 16370)

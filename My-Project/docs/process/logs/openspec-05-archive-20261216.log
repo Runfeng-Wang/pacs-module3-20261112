@@ -1,0 +1,102 @@
+$ openspec validate --all --strict
+✓ change/add-dicom-comm-log
+✓ spec/admin-console
+✓ spec/alert-audit
+✓ spec/dicom-access-control
+✓ spec/dicom-conformance
+✓ spec/image-ingest
+✓ spec/integrity-verification
+✓ spec/query-retrieve
+✓ change/reduce-scope-week11-review
+Totals: 9 passed, 0 failed (9 items)
+
+$ openspec archive reduce-scope-week11-review --yes
+
+Proposal warnings in proposal.md (non-blocking):
+  ⚠ Consider splitting changes with more than 10 deltas
+Task status: ✓ Complete
+
+Specs to update:
+  admin-console: update
+  alert-audit: update
+  dicom-access-control: update
+  dicom-conformance: update
+  image-ingest: update
+  integrity-verification: update
+  query-retrieve: update
+
+Validation errors in rebuilt spec for alert-audit (will not write changes):
+  ✗ Spec must have at least one requirement
+  → This change removes the last requirement 'alert-audit' has. To retire the capability and delete its spec, add `retire_capabilities: true` to the change's .openspec.yaml (alongside its `schema:`, which that file requires), then rerun.
+Aborted. No files were changed.
+
+$ openspec archive add-dicom-comm-log --yes
+Task status: ✓ Complete
+
+Specs to update:
+  dicom-comm-log: create
+Applying changes to openspec/specs/dicom-comm-log/spec.md:
+  + 4 added
+Totals: + 4, ~ 0, - 0, → 0
+Specs updated successfully.
+Change 'add-dicom-comm-log' archived as '2026-12-16-add-dicom-comm-log'.
+
+$ openspec validate --all --strict
+✓ spec/admin-console
+✓ spec/alert-audit
+✓ spec/dicom-access-control
+✗ spec/dicom-comm-log
+  ⚠ [WARNING] overview: Purpose section is still a placeholder rather than a Purpose anyone wrote (the sentence `openspec archive` writes for a new capability, or a `TBD`/`TODO` marker left in its place). Replace it with what this capability is for, editing the main spec directly: a `## Purpose` in a delta is read only when the capability is created, so it cannot replace this one.
+✓ spec/dicom-conformance
+✓ spec/image-ingest
+✓ spec/integrity-verification
+✓ spec/query-retrieve
+✓ change/reduce-scope-week11-review
+Totals: 8 passed, 1 failed (9 items)
+Details: openspec validate dicom-comm-log --type spec
+
+$ openspec archive reduce-scope-week11-review --yes   # 加 retire_capabilities: true 后重试
+
+Proposal warnings in proposal.md (non-blocking):
+  ⚠ Consider splitting changes with more than 10 deltas
+Task status: ✓ Complete
+
+Specs to update:
+  admin-console: update
+  alert-audit: update
+  dicom-access-control: update
+  dicom-conformance: update
+  image-ingest: update
+  integrity-verification: update
+  query-retrieve: update
+Applying changes to openspec/specs/admin-console/spec.md:
+  + 2 added
+  - 4 removed
+Applying changes to openspec/specs/dicom-access-control/spec.md:
+  + 1 added
+  ~ 3 modified
+  - 1 removed
+Applying changes to openspec/specs/dicom-conformance/spec.md:
+  ~ 1 modified
+Applying changes to openspec/specs/image-ingest/spec.md:
+  + 4 added
+  ~ 2 modified
+  - 4 removed
+Applying changes to openspec/specs/query-retrieve/spec.md:
+  ~ 2 modified
+Retiring openspec/specs/alert-audit/spec.md: all requirements removed.
+   If it was committed, restore it with: git checkout HEAD -- ":(top)openspec/specs/alert-audit/spec.md"
+Retiring openspec/specs/integrity-verification/spec.md: all requirements removed.
+   If it was committed, restore it with: git checkout HEAD -- ":(top)openspec/specs/integrity-verification/spec.md"
+Totals: + 7, ~ 8, - 14, → 0
+Specs updated successfully.
+Change 'reduce-scope-week11-review' archived as '2026-12-16-reduce-scope-week11-review'.
+
+$ openspec validate --all --strict
+✓ spec/admin-console
+✓ spec/dicom-access-control
+✓ spec/dicom-comm-log
+✓ spec/dicom-conformance
+✓ spec/image-ingest
+✓ spec/query-retrieve
+Totals: 6 passed, 0 failed (6 items)

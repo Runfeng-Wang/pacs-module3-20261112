@@ -203,23 +203,7 @@ QSplitter::handle {
     background: #eaeef2;
 }
 
-/* ---------- 告警级别胶囊（add-console-severity-badges；颜色与 gui/badges.py 的 PALETTE 一致） ---------- */
-QPushButton[role="chip"] {
-    background: #ffffff;
-    border: 1px solid #d0d7de;
-    border-radius: 12px;
-    padding: 3px 14px;
-    min-height: 16px;
-    font-weight: bold;
-}
-QPushButton[role="chip"][severity="high"] { color: #b42318; }
-QPushButton[role="chip"][severity="medium"] { color: #8a4b00; }
-QPushButton[role="chip"][severity="low"] { color: #344e74; }
-QPushButton[role="chip"][severity="ack"] { color: #57606a; }
-QPushButton[role="chip"][severity="high"]:checked { background: #fde8e8; border: 2px solid #d92d20; }
-QPushButton[role="chip"][severity="medium"]:checked { background: #fff1cc; border: 2px solid #f79009; }
-QPushButton[role="chip"][severity="low"]:checked { background: #e8eef7; border: 2px solid #5b7db1; }
-QPushButton[role="chip"][severity="ack"]:checked { background: #eef0f2; border: 2px solid #8c959f; }
+/* ---------- 空状态提示（通信日志页） ---------- */
 QLabel[role="empty"] {
     color: #8c959f;
     font-size: 12pt;

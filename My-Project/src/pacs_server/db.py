@@ -1,5 +1,8 @@
 """SQLite 数据库：表结构、写锁与查询帮助函数。
 
+表：peers（白名单）、patients / studies / series / instances（层级与索引，实例含三个哈希）、
+quarantine（隔离记录）。审计、告警、完整性相关的表已随 reduce-scope-week11-review 删除。
+
 并发策略（design D-J）：进程内一个共享连接 + RLock；写操作用 BEGIN IMMEDIATE 并尽量短；
 WAL 模式允许另一个进程（例如独立运行的 GUI）同时读。
 """
@@ -69,18 +72,10 @@ CREATE TABLE IF NOT EXISTS instances (
     received_at TEXT NOT NULL,
     source_ae TEXT NOT NULL,
     source_ip TEXT NOT NULL,
-    assoc_id TEXT NOT NULL DEFAULT ''
-);
-CREATE TABLE IF NOT EXISTS baselines (
-    instance_id INTEGER PRIMARY KEY REFERENCES instances(id),
-    file_sha256 TEXT NOT NULL,
+    assoc_id TEXT NOT NULL DEFAULT '',
     dataset_sha256 TEXT NOT NULL,
-    pixel_sha256 TEXT NOT NULL,
-    meta_sha256 TEXT NOT NULL,
-    meta_json TEXT NOT NULL,
-    tiles_json TEXT NOT NULL,
-    created_at TEXT NOT NULL,
-    hmac TEXT NOT NULL
+    pixel_sha256 TEXT NOT NULL DEFAULT '',
+    meta_sha256 TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS quarantine (
     id INTEGER PRIMARY KEY,
@@ -93,57 +88,25 @@ CREATE TABLE IF NOT EXISTS quarantine (
     dataset_sha256 TEXT NOT NULL DEFAULT '',
     details_json TEXT NOT NULL DEFAULT '{}'
 );
-CREATE TABLE IF NOT EXISTS alerts (
-    id INTEGER PRIMARY KEY,
-    created_at TEXT NOT NULL,
-    last_seen_at TEXT NOT NULL,
-    severity TEXT NOT NULL,
-    type TEXT NOT NULL,
-    subject TEXT NOT NULL,
-    details_json TEXT NOT NULL,
-    suggestion TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'open',
-    count INTEGER NOT NULL DEFAULT 1,
-    aggregate_key TEXT,
-    ack_by TEXT,
-    ack_at TEXT
-);
-CREATE INDEX IF NOT EXISTS idx_alerts_key ON alerts(aggregate_key, status);
-CREATE TABLE IF NOT EXISTS audit (
-    seq INTEGER PRIMARY KEY,
-    ts_utc TEXT NOT NULL,
-    ts_local TEXT NOT NULL,
-    event_type TEXT NOT NULL,
-    actor TEXT NOT NULL,
-    actor_ip TEXT NOT NULL,
-    target TEXT NOT NULL,
-    outcome TEXT NOT NULL,
-    details_json TEXT NOT NULL,
-    prev_hash TEXT NOT NULL,
-    entry_hash TEXT NOT NULL,
-    hmac TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS verifications (
-    id INTEGER PRIMARY KEY,
-    started_at TEXT NOT NULL,
-    finished_at TEXT,
-    trigger TEXT NOT NULL,
-    operator TEXT NOT NULL,
-    scope TEXT NOT NULL,
-    checked INTEGER NOT NULL DEFAULT 0,
-    ok INTEGER NOT NULL DEFAULT 0,
-    anomalies INTEGER NOT NULL DEFAULT 0
-);
-CREATE TABLE IF NOT EXISTS findings (
-    id INTEGER PRIMARY KEY,
-    verification_id INTEGER REFERENCES verifications(id),
-    detected_at TEXT NOT NULL,
-    instance_id INTEGER,
-    sop_uid TEXT NOT NULL,
-    category TEXT NOT NULL,
-    details_json TEXT NOT NULL
-);
 """
+
+# 实例 + 所属序列 / 检查 / 患者的扁平行（查询、取回、影像库共用）
+INSTANCE_ROW_SQL = """
+SELECT i.*, s.series_uid, s.id AS series_id, s.modality, s.series_number,
+       s.description AS series_description,
+       st.study_uid, st.id AS study_id_pk, st.study_date, st.study_time, st.accession, st.study_id,
+       st.description AS study_description, st.referring,
+       p.patient_id, p.issuer, p.id AS patient_pk, p.patient_name, p.birth_date, p.sex,
+       p.demographics_conflict
+FROM instances i
+JOIN series s ON s.id = i.series_pk
+JOIN studies st ON st.id = s.study_pk
+JOIN patients p ON p.id = st.patient_pk
+"""
+
+
+class SchemaError(RuntimeError):
+    """runtime 目录的数据库是旧版结构（含完整性 / 审计表、实例缺少哈希列）。"""
 
 
 class Database:
@@ -159,6 +122,12 @@ class Database:
             self._conn.execute("PRAGMA synchronous=FULL")
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.executescript(SCHEMA)
+            cols = {r[1] for r in self._conn.execute("PRAGMA table_info(instances)")}
+        if "dataset_sha256" not in cols:
+            self._conn.close()
+            raise SchemaError(
+                f"{self.path} 是旧版 runtime 的数据库（实例表缺少 dataset_sha256 等哈希列）。"
+                "请改用新的 runtime 目录，或删除该 runtime 目录后用 `pacs init` 重新初始化。")
         # 仅测试使用：提交前抛错以模拟事务失败
         self.fail_next_commit = False
 

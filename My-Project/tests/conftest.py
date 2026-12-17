@@ -41,8 +41,7 @@ class Pacs:
     runtime: Path
 
     def restart(self):
-        self.svc.stop()
-        self.svc.db.close()
+        self.svc.close()
         self.svc = PacsService(PacsConfig.load(self.runtime))
         self.svc.config.port = self.port
         self.svc.start(operator="pytest")
@@ -80,8 +79,7 @@ def make_pacs(tmp_path: Path, **cfg_overrides) -> Pacs:
 def pacs(tmp_path):
     p = make_pacs(tmp_path)
     yield p
-    p.svc.stop()
-    p.svc.db.close()
+    p.svc.close()
 
 
 @pytest.fixture
@@ -119,12 +117,20 @@ def _doc_property(request, record_property):
     record_property("doc", " ".join(doc.split()))
 
 
+def redact(text: str) -> str:
+    """测试记录不写本机用户目录：把它替换为 %USERPROFILE%（含 JSON / repr 中的双反斜杠写法）。"""
+    home = str(Path.home())
+    for form in (home.replace("\\", "\\\\"), home, home.replace("\\", "/")):
+        text = text.replace(form, "%USERPROFILE%")
+    return text.replace(f"pytest-of-{Path.home().name}", "pytest-of-%USERNAME%")
+
+
 @pytest.fixture
 def actual(record_property):
     parts: list[str] = []
 
     def _rec(text: str):
-        parts.append(str(text))
+        parts.append(redact(str(text)))
         record_property("actual", "；".join(parts))
 
     return _rec
@@ -134,3 +140,29 @@ def store_all(pacs: Pacs, ae: str, paths) -> list:
     res = ModalitySim(ae).send(list(paths), pacs.host, pacs.port)
     assert res.established, f"{ae} 关联未建立: {res}"
     return [s for s, _ in res.statuses]
+
+
+# ---------------- 运行日志 / 通信日志断言帮助 ----------------
+def log_lines(svc: PacsService, *needles: str, cat: str | None = None,
+              level: str | None = None) -> list[str]:
+    """返回日志中同时包含所有 needles 的行；可按类别（dicom/store/admin/service）与级别过滤。"""
+    out = []
+    for line in svc.log.read_text().splitlines():
+        if cat and f"[{cat}]" not in line:
+            continue
+        if level and f" {level} " not in line[:40]:
+            continue
+        if all(n in line for n in needles):
+            out.append(line)
+    return out
+
+
+def wait_log(svc: PacsService, *needles: str, timeout: float = 3.0, **kw) -> list[str]:
+    """日志由多个线程写入（例如关联释放事件），断言前短暂等待目标行出现。"""
+    import time
+    end = time.time() + timeout
+    while True:
+        lines = log_lines(svc, *needles, **kw)
+        if lines or time.time() > end:
+            return lines
+        time.sleep(0.05)

@@ -7,7 +7,7 @@ import pytest
 from pydicom import dcmread
 from pydicom.uid import CTImageStorage
 
-from conftest import make_pacs, store_all
+from conftest import log_lines, make_pacs, store_all, wait_log
 from pacs_server.sim import synth
 from pacs_server.sim.scu import ModalitySim, WorkstationSim, file_dataset_bytes, identifier, sha256
 
@@ -54,7 +54,7 @@ def test_cc1_concurrent_ingest_and_retrieve(tmp_path, actual):
                                       identifier("STUDY", StudyInstanceUID=pre.study_uid), "WS_SIM_1")
                     bad = sum(1 for d in pre_d if ws1.received.get(d.SOPInstanceUID) is None or
                               ws1.received[d.SOPInstanceUID].dataset_sha256 !=
-                              pacs.svc.verifier.instance_row(d.SOPInstanceUID)["dataset_sha256"])
+                              pacs.svc.instance_row(d.SOPInstanceUID)["dataset_sha256"])
                     retrieve["WS_SIM_1"].append((f, int(m[0].NumberOfStudyRelatedInstances),
                                                  out["final"], out["completed"], out["failed"], bad))
             except Exception as exc:  # noqa: BLE001
@@ -70,7 +70,7 @@ def test_cc1_concurrent_ingest_and_retrieve(tmp_path, actual):
                     _, out = w.get(pacs.host, pacs.port,
                                    identifier("STUDY", StudyInstanceUID=pre.study_uid), [CTImageStorage])
                     bad = sum(1 for u, r in out["received"].items() if r.dataset_sha256 !=
-                              pacs.svc.verifier.instance_row(u)["dataset_sha256"])
+                              pacs.svc.instance_row(u)["dataset_sha256"])
                     retrieve["WS_SIM_2"].append((f, int(m[0].NumberOfStudyRelatedInstances),
                                                  out["final"], out["completed"], out["failed"], bad))
             except Exception as exc:  # noqa: BLE001
@@ -93,26 +93,26 @@ def test_cc1_concurrent_ingest_and_retrieve(tmp_path, actual):
         added = pacs.svc.db.scalar("SELECT COUNT(*) FROM instances") - base_count
         all_ok = all(s == [0] * len(sets[ae]) for ae, s in statuses.items()) and len(statuses) == 4
         # 发送端原样字节与库内基线一致（抽查每台设备第 1 个）
-        spot = all(sha256(file_dataset_bytes(p[0])) == pacs.svc.verifier.instance_row(
+        spot = all(sha256(file_dataset_bytes(p[0])) == pacs.svc.instance_row(
             str(dcmread(p[0], stop_before_pixels=True).SOPInstanceUID))["dataset_sha256"]
             for p in sets.values())
         actual(f"elapsed={elapsed:.1f}s added={added} all_store_success={all_ok} spot_hash_ok={spot} echo_during_load={echo.statuses} latency={echo_latency[0]:.2f}s")
         actual(f"WS_SIM_1(find,n,final,completed,failed,hash_bad)={retrieve['WS_SIM_1']}")
-        actual(f"WS_SIM_2={retrieve['WS_SIM_2']} errors={errors} alerts={pacs.svc.alerts.count(None)}")
+        err_lines = log_lines(pacs.svc, level="ERROR")
+        actual(f"WS_SIM_2={retrieve['WS_SIM_2']} errors={errors} error_log_lines={len(err_lines)}")
         assert not errors and all_ok and added == 250 and spot
         for rounds in retrieve.values():
             assert len(rounds) == 3
             assert all(r == (0, 100, 0, 100, 0, 0) for r in rounds), rounds
         assert echo.statuses == [0] and echo_latency[0] < 2.0
         assert elapsed <= 300
-        assert pacs.svc.alerts.count(None) == 0
+        assert err_lines == []
     finally:
-        pacs.svc.stop()
-        pacs.svc.db.close()
+        pacs.svc.close()
 
 
 def test_cc3_association_limit(tmp_path, actual):
-    """TC-CC3-N1 | 目标: 超过关联上限被临时拒绝 | 输入: max_associations=8，同时保持 9 个关联 | 期望: 至少 1 个收到 A-ASSOCIATE-RJ (2,3,2)；已建立的关联仍能 C-ECHO；释放后重试成功；拒绝被审计"""
+    """TC-CC3-N1 | 目标: 超过关联上限被临时拒绝 | 输入: max_associations=8，同时保持 9 个关联 | 期望: 至少 1 个收到 A-ASSOCIATE-RJ (2,3,2)；已建立的关联仍能 C-ECHO；释放后重试成功；运行日志记录 result=2、source=3、reason=2 (local-limit-exceeded)"""
     pacs = make_pacs(tmp_path, max_associations=8)
     try:
         from pynetdicom import AE
@@ -132,13 +132,13 @@ def test_cc3_association_limit(tmp_path, actual):
             a.release()
         time.sleep(0.5)
         retry = WorkstationSim("WS_SIM_1", 0).echo(pacs.host, pacs.port)
-        rj_audit = [r for r in pacs.svc.audit.recent(100, "ASSOCIATION_REJECTED") if '"reason":2' in r["details_json"]]
-        actual(f"held={len(held)} rejected={rejected} echo_on_held={still} retry={retry.statuses} rj_audit={len(rj_audit)}")
+        rj_log = wait_log(pacs.svc, "Association rejected", "result=2", "source=3",
+                          "reason=2 (local-limit-exceeded)", level="WARNING")
+        actual(f"held={len(held)} rejected={rejected} echo_on_held={still} retry={retry.statuses} rj_log_lines={len(rj_log)}")
         assert len(held) == 8 and rejected and all(r == (2, 3, 2) for r in rejected)
-        assert still == [0] and retry.statuses == [0] and rj_audit
+        assert still == [0] and retry.statuses == [0] and len(rj_log) == len(rejected)
     finally:
-        pacs.svc.stop()
-        pacs.svc.db.close()
+        pacs.svc.close()
 
 
 def test_cc4_same_uid_race(pacs, tmp_path, actual):

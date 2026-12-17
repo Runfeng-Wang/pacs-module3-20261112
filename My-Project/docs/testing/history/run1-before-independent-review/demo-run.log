@@ -54,7 +54,7 @@
 
 === 步骤 12：审计链校验与导出 ===
   ok=True 条数=72 链头=72:240f47a7cef49549…（可带外记录）
-  已导出 73 条 -> C:\Users\runru\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\runtime\demo\audit-export.csv
+  已导出 73 条 -> %USERPROFILE%\Documents\Codex\2026-11-12\20261112-zip-md-claude-code-agent\work\submission\My-Project\runtime\demo\audit-export.csv
   [通过] 审计链完整
 
 === 步骤 13：当前告警 ===

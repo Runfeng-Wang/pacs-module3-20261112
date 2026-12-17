@@ -14,7 +14,7 @@ from pydicom.datadict import dictionary_VR, tag_for_keyword
 from pydicom.multival import MultiValue
 from pydicom.sequence import Sequence
 
-from .integrity import INSTANCE_ROW_SQL
+from .db import INSTANCE_ROW_SQL
 
 STATUS_IDENTIFIER_INVALID = 0xA900
 STATUS_UNABLE_TO_PROCESS = 0xC000
@@ -45,10 +45,13 @@ REQUIRED_UPPER = {
 
 
 class QueryError(Exception):
-    def __init__(self, status: int, message: str):
+    """message：写入日志的中文原因；comment：回给对端的 ErrorComment（ASCII，≤ 64 字符）。"""
+
+    def __init__(self, status: int, message: str, comment: str = ""):
         super().__init__(message)
         self.status = status
         self.message = message
+        self.comment = (comment or "Identifier does not match SOP Class")[:64]
 
 
 def _str_values(value) -> list[str]:
@@ -182,7 +185,8 @@ class QueryEngine:
         level = str(identifier.get("QueryRetrieveLevel", "") or "").strip().upper()
         if level not in LEVELS or (model, level) not in REQUIRED_UPPER:
             raise QueryError(STATUS_IDENTIFIER_INVALID,
-                             f"QueryRetrieveLevel {level!r} 不适用于该信息模型")
+                             f"QueryRetrieveLevel {level!r} 不适用于该信息模型",
+                             f"Invalid QueryRetrieveLevel {level!r} for this model")
         return level
 
     def _query_terms(self, identifier: Dataset) -> list[tuple[str, list[str]]]:
@@ -201,7 +205,8 @@ class QueryEngine:
         for req in REQUIRED_UPPER[(model, level)]:
             if not given.get(req):
                 raise QueryError(STATUS_IDENTIFIER_INVALID,
-                                 f"{level} 级分层查询缺少上层唯一键 {req}")
+                                 f"{level} 级分层查询缺少上层唯一键 {req}",
+                                 f"Missing unique key {req} for {level} level")
         records = self._records(level)
         out = [rec for rec in records
                if all(match_value(kw, vals, rec[kw]) for kw, vals in terms if kw in rec)]
@@ -240,7 +245,8 @@ class QueryEngine:
         uk = UNIQUE_KEY[level]
         vals = _str_values(identifier.get(uk, ""))
         if not vals:
-            raise QueryError(STATUS_IDENTIFIER_INVALID, f"{level} 级取回缺少唯一键 {uk}")
+            raise QueryError(STATUS_IDENTIFIER_INVALID, f"{level} 级取回缺少唯一键 {uk}",
+                             f"Missing unique key {uk} for {level} level retrieve")
         col = {"PATIENT": "p.patient_id", "STUDY": "st.study_uid", "SERIES": "s.series_uid",
                "IMAGE": "i.sop_uid"}[level]
         placeholders = ",".join("?" * len(vals))

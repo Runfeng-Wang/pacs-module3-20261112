@@ -1,4 +1,4 @@
-"""白名单：输入校验、在线维护、准入判定（R2、R4）。
+"""白名单：输入校验、在线维护、准入判定（R2、R4）。变更写运行日志（admin 类别），含变更前后的值。
 
 身份要素 = Calling AE Title（去首尾空格、区分大小写）+ 源 IP（精确匹配）。
 这是准入控制而非认证：同网段可伪造 AE + IP；本期无 TLS（实验基线假设，未经医院客户确认）。
@@ -7,10 +7,11 @@
 from __future__ import annotations
 
 import ipaddress
+import logging
 from dataclasses import dataclass
 
-from .audit import AuditLog
 from .db import Database
+from .runlog import RuntimeLog
 from .util import now_utc
 
 ROLES = ("STORE", "QUERY", "RETRIEVE", "MOVE_DEST")
@@ -99,14 +100,19 @@ class Admission:
     accepted: bool
     peer: Peer | None
     reason: int = 0           # A-ASSOCIATE-RJ diagnostic
-    alert_type: str = ""      # 拒绝时的告警类型
+    code: str = ""            # 拒绝类别，写入日志：WRONG_CALLED_AE / UNREGISTERED_PEER / ...
     message: str = ""
 
 
+def _peer_text(d: dict) -> str:
+    return (f"{{host={d['host']}, port={d['port'] or '-'}, roles={','.join(d['roles'])}, "
+            f"enabled={d['enabled']}, description={d['description']!r}}}")
+
+
 class Whitelist:
-    def __init__(self, db: Database, audit: AuditLog):
+    def __init__(self, db: Database, log: RuntimeLog):
         self.db = db
-        self.audit = audit
+        self.log = log
 
     # ---------- 查询 ----------
     def get(self, ae_title: str) -> Peer | None:
@@ -135,9 +141,8 @@ class Whitelist:
                          " created_at, updated_at) VALUES (?,?,?,?,?,?,?,?)",
                          (ae, h, p, ",".join(rl), int(enabled), description, now, now))
             peer = Peer(ae, h, p, rl, enabled, description)
-            rec = self.audit.append("PEER_ADDED", actor=operator, target=f"peer:{ae}",
-                                    details={"after": peer.to_dict()}, conn=conn)
-        self.audit.anchor_safely(rec)
+        self.log.admin(logging.INFO, "Whitelist entry added by %s: %s %s", operator, ae,
+                       _peer_text(peer.to_dict()))
         return peer
 
     def update(self, ae_title: str, operator: str = "admin", **fields) -> Peer:
@@ -165,10 +170,10 @@ class Whitelist:
                          " updated_at=? WHERE ae_title=?",
                          (after.host, after.port, ",".join(after.roles), int(after.enabled),
                           after.description, now_utc(), ae))
-            rec = self.audit.append("PEER_UPDATED", actor=operator, target=f"peer:{ae}",
-                                    details={"before": before.to_dict(), "after": after.to_dict()},
-                                    conn=conn)
-        self.audit.anchor_safely(rec)
+        b, a = before.to_dict(), after.to_dict()
+        changed = "; ".join(f"{k}: {b[k]!r} -> {a[k]!r}" for k in a if a[k] != b[k]) or "无字段变化"
+        self.log.admin(logging.INFO, "Whitelist entry updated by %s: %s | %s | before=%s | after=%s",
+                       operator, ae, changed, _peer_text(b), _peer_text(a))
         return after
 
     def set_enabled(self, ae_title: str, enabled: bool, operator: str = "admin") -> Peer:
@@ -181,9 +186,8 @@ class Whitelist:
             raise WhitelistError(f"不存在的 AE Title：{ae}")
         with self.db.write() as conn:
             conn.execute("DELETE FROM peers WHERE ae_title=?", (ae,))
-            rec = self.audit.append("PEER_REMOVED", actor=operator, target=f"peer:{ae}",
-                                    details={"before": before.to_dict()}, conn=conn)
-        self.audit.anchor_safely(rec)
+        self.log.admin(logging.INFO, "Whitelist entry removed by %s: %s | before=%s", operator, ae,
+                       _peer_text(before.to_dict()))
 
     # ---------- 准入 ----------
     def admit(self, calling_ae: str, called_ae: str, ip: str, server_ae: str) -> Admission:

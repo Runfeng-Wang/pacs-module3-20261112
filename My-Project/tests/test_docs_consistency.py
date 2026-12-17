@@ -11,13 +11,15 @@ CS = (ROOT / "docs" / "interface" / "dicom-conformance-statement.md").read_text(
 APPX = (ROOT / "docs" / "interface" / "storage-sop-classes.md").read_text(encoding="utf-8")
 
 
-def test_doc_status_codes_match_code(actual):
-    """TC-DOC-1 | 目标: 接口文档中的 C-STORE 状态码与代码常量一致 | 输入: store.py / netserver.py 中的状态常量；一致性声明第 4 节表格 | 期望: 代码中每个状态码都出现在文档表格中，文档表格没有代码不存在的码"""
+def test_r21_n3_doc_status_codes_match_code(actual):
+    """TC-R21-N3 | 目标: 文档与实现的状态码一致 | 输入: store.py / netserver.py 中的状态常量；一致性声明第 4 节表格；一致性声明全文 | 期望: 两者集合一致；文档中不再出现 0xA701、0xC011 以及审计、告警、完整性核查相关的说明"""
     section = CS.split("## 4. C-STORE")[1].split("## 5.")[0]
     doc_codes = {int(c, 16) for c in re.findall(r"^\| (0x[0-9A-F]{4}) \|", section, re.M)}
     code_codes = set(store.STATUS_TEXT) | {netserver.STATUS_NOT_AUTHORIZED}
-    actual(f"doc={sorted(hex(c) for c in doc_codes)} code={sorted(hex(c) for c in code_codes)}")
+    stale = [w for w in ("0xA701", "0xC011", "审计", "告警", "完整性核查") if w in CS]
+    actual(f"doc={sorted(hex(c) for c in doc_codes)} code={sorted(hex(c) for c in code_codes)} stale_terms={stale}")
     assert doc_codes == code_codes
+    assert stale == []
 
 
 def test_doc_implementation_uid_and_storage_list(actual):
@@ -37,24 +39,57 @@ def test_doc_transfer_syntax_order(actual):
     assert doc == code
 
 
-def test_spec_scenarios_match_tests(actual):
-    """TC-DOC-4 | 目标: OpenSpec 主规格（及进行中 change）的场景编号与自动化测试一一对应，需求文档覆盖 R1–R24 | 输入: specs/*/spec.md 的 Scenario 编号、tests/ 的 docstring 编号、../模块三_需求定义文档.md | 期望: 每个 spec 场景都有同编号测试；每个 TC-R/CC 测试都在 spec 中；需求文档第 9、10 节包含 R1–R24"""
-    spec_ids = set()
-    # 主规格库（已归档 change 合并后的基线）+ 仍在进行中的 change 的 delta（不含 archive/）
-    sources = list((ROOT / "openspec" / "specs").glob("*/spec.md")) + \
-        list((ROOT / "openspec" / "changes").glob("*/specs/**/spec.md"))
-    for p in sources:
+REQ_RE = re.compile(r"^### Requirement: (.+)$", re.M)
+SCN_RE = re.compile(r"^#### Scenario: (TC-[A-Z0-9-]+)", re.M)
+
+
+def _requirements(text: str) -> dict[str, set[str]]:
+    """{需求标题: 场景编号集合}；只看 Requirement / Scenario 标题行。"""
+    out, cur = {}, None
+    for line in text.splitlines():
+        m = REQ_RE.match(line)
+        if m:
+            cur = m.group(1).strip()
+            out[cur] = set()
+            continue
+        if line.startswith("## "):
+            cur = None
+        m = SCN_RE.match(line)
+        if m and cur is not None:
+            out[cur].add(m.group(1))
+    return out
+
+
+def effective_requirements() -> dict[str, set[str]]:
+    """主规格 + 仍在进行中的 change 的 delta（REMOVED 删除、ADDED / MODIFIED 覆盖），不含 archive/。"""
+    reqs: dict[str, set[str]] = {}
+    for p in sorted((ROOT / "openspec" / "specs").glob("*/spec.md")):
+        reqs.update(_requirements(p.read_text(encoding="utf-8")))
+    for p in sorted((ROOT / "openspec" / "changes").glob("*/specs/**/spec.md")):
         if "archive" in p.relative_to(ROOT / "openspec").parts:
             continue
-        spec_ids |= set(re.findall(r"#### Scenario: (TC-[A-Z0-9-]+)", p.read_text(encoding="utf-8")))
+        text = p.read_text(encoding="utf-8")
+        for block in re.split(r"^(?=## )", text, flags=re.M):
+            head = block.splitlines()[0] if block.strip() else ""
+            parsed = _requirements(block)
+            if head.startswith("## REMOVED"):
+                for name in parsed:
+                    reqs.pop(name, None)
+            elif head.startswith(("## ADDED", "## MODIFIED")):
+                reqs.update(parsed)
+    return reqs
+
+
+def test_spec_scenarios_match_tests(actual):
+    """TC-DOC-4 | 目标: 当前生效的规格场景与自动化测试一一对应 | 输入: openspec/specs 主规格 + 进行中 change 的 delta（REMOVED 删除、ADDED / MODIFIED 覆盖）；tests/ 的 docstring 编号 | 期望: 每个生效场景都有同编号测试；每个 TC-R/CC 测试都对应一个生效场景；生效需求恰为 R1–R13、R19–R21、R24–R28"""
+    reqs = effective_requirements()
+    spec_ids = set().union(*reqs.values())
     test_ids = set()
     for p in (ROOT / "tests").glob("test_*.py"):
         test_ids |= set(re.findall(r'"""(TC-(?:R\d+|CC\d)-[PN]\d+)\b', p.read_text(encoding="utf-8")))
-    req_doc = (ROOT.parent / "模块三_需求定义文档.md").read_text(encoding="utf-8")
-    sec9 = req_doc.split("## 9.")[1].split("## 10.")[0]
-    sec10 = req_doc.split("## 10.")[1].split("## 11.")[0]
-    missing_req = [f"R{i}" for i in range(1, 25)
-                   if f"| R{i} |" not in sec9 or not re.search(rf"TC-R{i}-|\(R{i}\)|（R{i}）", sec10)]
-    actual(f"spec={len(spec_ids)} tests={len(test_ids)} spec_only={sorted(spec_ids - test_ids)} test_only={sorted(test_ids - spec_ids)} missing_in_req_doc={missing_req}")
+    r_numbers = sorted({int(m.group(1)) for name in reqs if (m := re.match(r"R(\d+) ", name))})
+    expected = list(range(1, 14)) + [19, 20, 21, 24, 25, 26, 27, 28]
+    actual(f"requirements={len(reqs)} R={r_numbers} spec={len(spec_ids)} tests={len(test_ids)} "
+           f"spec_only={sorted(spec_ids - test_ids)} test_only={sorted(test_ids - spec_ids)}")
     assert spec_ids == test_ids
-    assert not missing_req
+    assert r_numbers == expected
