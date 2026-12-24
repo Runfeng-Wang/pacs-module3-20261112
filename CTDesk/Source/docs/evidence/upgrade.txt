@@ -1,0 +1,11 @@
+test_all_profiles (__main__.Upgrade.test_all_profiles) ... ok
+test_duplicate_scheme (__main__.Upgrade.test_duplicate_scheme) ... ok
+test_log_export (__main__.Upgrade.test_log_export) ... ok
+test_mpr_guards (__main__.Upgrade.test_mpr_guards) ... ok
+test_shapes_on_non_square_pixels (__main__.Upgrade.test_shapes_on_non_square_pixels) ... ok
+test_transfers (__main__.Upgrade.test_transfers) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 2.556s
+
+OK

@@ -1,0 +1,6 @@
+Generating 500 distinct SOPs, unsigned, 512 x 512, Explicit VR Little Endian
+First progress callback 0.0013 s, session build through first hidden render 18.997 s
+PASS: 1..500..1, instance and layer match
+cached pair: 10 warmups + 100 samples, p50 30.04 ms, p95 40.76 ms, max 45.72 ms
+sequential: 10 warmups + 100 samples, p50 44.87 ms, p95 56.28 ms, max 62.89 ms
+windowing: 10 warmups + 100 samples, p50 18.02 ms, p95 25.40 ms, max 30.34 ms

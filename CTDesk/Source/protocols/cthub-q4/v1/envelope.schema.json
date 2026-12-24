@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cthub.local/protocols/cthub-q4/v1/envelope.schema.json",
+  "title": "CTHUB-Q4 v1 signed envelope",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["manifest", "signature"],
+  "properties": {
+    "manifest": {
+      "$ref": "https://cthub.local/protocols/cthub-q4/v1/manifest.schema.json"
+    },
+    "signature": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{86}$"
+    }
+  }
+}

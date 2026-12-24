@@ -1,0 +1,43 @@
+{
+  "registry": "CTHUB-Q4-REASONS",
+  "registry_version": 1,
+  "statuses": [
+    {"code": "pending", "terminal": false, "description": "Verification has not completed."},
+    {"code": "passed", "terminal": true, "description": "Control data, protected fields and all four pixel regions passed."},
+    {"code": "pixel_failed", "terminal": true, "description": "One or more protected pixel regions differ."},
+    {"code": "field_failed", "terminal": true, "description": "One or more protected field groups differ."},
+    {"code": "mixed_failed", "terminal": true, "description": "Protected pixels and fields both differ."},
+    {"code": "control_failed", "terminal": true, "description": "Parseable trusted-key control data failed authentication."},
+    {"code": "unverifiable", "terminal": true, "description": "The object cannot be authenticated under the supported trusted configuration."},
+    {"code": "data_error", "terminal": true, "description": "The DICOM object or pixels cannot be interpreted safely."}
+  ],
+  "reasons": [
+    {"code": "verifier_unavailable", "allowed_statuses": ["unverifiable"], "description": "No verification service is configured."},
+    {"code": "verification_pending", "allowed_statuses": ["pending"], "description": "Verification work is queued or running."},
+    {"code": "verified", "allowed_statuses": ["passed"], "description": "Every protected component matched."},
+    {"code": "region_digest_mismatch", "allowed_statuses": ["pixel_failed", "mixed_failed"], "description": "A protected TL, TR, BL or BR digest differs."},
+    {"code": "instance_field_digest_mismatch", "allowed_statuses": ["field_failed", "mixed_failed"], "description": "An instance-level protected field-group digest differs."},
+    {"code": "frame_field_digest_mismatch", "allowed_statuses": ["field_failed", "mixed_failed"], "description": "A frame-level protected field-group digest differs."},
+    {"code": "manifest_signature_invalid", "allowed_statuses": ["control_failed"], "description": "A trusted key was found but the Ed25519 signature did not verify."},
+    {"code": "signature_missing", "allowed_statuses": ["unverifiable"], "description": "The CTHUB-Q4 private payload is absent."},
+    {"code": "unknown_key", "allowed_statuses": ["unverifiable"], "description": "The manifest key ID is not in the controlled registry."},
+    {"code": "key_disabled", "allowed_statuses": ["unverifiable"], "description": "The configured key exists but is disabled."},
+    {"code": "malformed_payload", "allowed_statuses": ["unverifiable"], "description": "The private payload is not a strict CTHUB-Q4 envelope."},
+    {"code": "duplicate_json_key", "allowed_statuses": ["unverifiable"], "description": "A JSON object repeats a member name."},
+    {"code": "invalid_base64url", "allowed_statuses": ["unverifiable"], "description": "A protocol byte string is not canonical unpadded Base64URL."},
+    {"code": "unsupported_scheme", "allowed_statuses": ["unverifiable"], "description": "The manifest scheme is not CTHUB-Q4."},
+    {"code": "unsupported_scheme_version", "allowed_statuses": ["unverifiable"], "description": "The CTHUB-Q4 scheme version is unsupported."},
+    {"code": "unsupported_signature_algorithm", "allowed_statuses": ["unverifiable"], "description": "The signature algorithm is unsupported."},
+    {"code": "unsupported_digest_algorithm", "allowed_statuses": ["unverifiable"], "description": "The digest algorithm is unsupported."},
+    {"code": "unsupported_json_profile", "allowed_statuses": ["unverifiable"], "description": "The JSON canonicalization profile is unsupported."},
+    {"code": "unsupported_pixel_profile", "allowed_statuses": ["unverifiable"], "description": "The pixel canonicalization profile is unsupported."},
+    {"code": "unsupported_partition_profile", "allowed_statuses": ["unverifiable"], "description": "The pixel partition profile is unsupported."},
+    {"code": "unsupported_field_profile", "allowed_statuses": ["unverifiable"], "description": "The protected-field profile is unsupported."},
+    {"code": "dicom_read_error", "allowed_statuses": ["data_error"], "description": "The source DICOM cannot be read safely."},
+    {"code": "pixel_decode_error", "allowed_statuses": ["data_error"], "description": "Pixel data cannot be decoded safely."},
+    {"code": "pixel_shape_mismatch", "allowed_statuses": ["data_error"], "description": "Decoded pixel shape conflicts with Rows, Columns or Number of Frames."},
+    {"code": "unsupported_pixel_representation", "allowed_statuses": ["data_error"], "description": "Stored Values cannot be represented by the required signed int32 profile."},
+    {"code": "conflicting_functional_group_values", "allowed_statuses": ["data_error"], "description": "Shared and per-frame functional groups contain conflicting effective values."},
+    {"code": "frame_manifest_mismatch", "allowed_statuses": ["data_error"], "description": "Manifest frame coverage does not exactly match the DICOM object."}
+  ]
+}
