@@ -1,0 +1,4 @@
+PASS: 18 frames both ways; mm / HU / ROI / arrow; undo, overlay isolation, WW/WL reset
+PASS: text annotation, PNG viewport dimensions, all source SHA-256 unchanged
+PASS: Qt query / list series / C-MOVE / C-STORE / ViewerSession
+Hidden Qt 512x512 warm, two layers, 100 switches p95 22.70 ms

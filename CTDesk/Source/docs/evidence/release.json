@@ -1,0 +1,47 @@
+{
+  "instances": 13,
+  "frames": 18,
+  "sources_equal": true,
+  "compressed": {
+    "JPEG-LS Lossless Image Compression": [
+      "通过",
+      "失败",
+      "失败"
+    ],
+    "JPEG 2000 Image Compression (Lossless Only)": [
+      "通过",
+      "失败",
+      "失败"
+    ],
+    "RLE Lossless": [
+      "通过",
+      "失败",
+      "失败"
+    ]
+  },
+  "mpr_shape": [
+    512,
+    512,
+    12
+  ],
+  "log": {
+    "format": "CTDesk/2",
+    "events": 51,
+    "dropped": 0,
+    "operations": {
+      "VERIFY": 4,
+      "DISC": 2,
+      "ASSOC": 15,
+      "C-FIND": 10,
+      "LISTEN": 2,
+      "C-MOVE": 4,
+      "C-STORE": 13,
+      "RECONCILE": 1
+    },
+    "sha256": {
+      "events.jsonl": "61832a5a7f13547c25c8734f92b740f7bf2c684f63a3a3208ac8d09ad06ce7bf",
+      "events.log": "8fb3a9b8a673cf9d26305b3ae6c33e5085135e8a750e8cc977b868ce7becf5d4"
+    }
+  },
+  "roi": 3
+}

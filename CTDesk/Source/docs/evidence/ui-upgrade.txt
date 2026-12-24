@@ -1,0 +1,4 @@
+PASS: mouse ROI x 3 on anisotropic frame, marks isolated/restored
+PASS: timed playback and pause, curve changes display only
+PASS: orthogonal MPR linked click maps back to source layer 6
+PASS: compressed case warning and ZIP export

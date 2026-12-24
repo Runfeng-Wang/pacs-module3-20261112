@@ -1,0 +1,14 @@
+693_J2KI.dcm JPEG 2000 Image Compression frames 1 无签名 quantitative False
+693_J2KR.dcm JPEG 2000 Image Compression (Lossless Only) frames 1 无签名 quantitative True
+693_UNCI.dcm Explicit VR Little Endian frames 1 无签名 quantitative False
+693_UNCR.dcm Explicit VR Little Endian frames 1 无签名 quantitative True
+bad_sequence.dcm JPEG Lossless, Non-Hierarchical, First-Order Prediction (Process 14 [Selection Value 1]) frames 0 rejected quantitative off
+CT_small.dcm Explicit VR Little Endian frames 1 无签名 quantitative True
+CT_small_signed.dcm Explicit VR Little Endian frames 1 未知密钥 quantitative True
+eCT_Supplemental.dcm Explicit VR Little Endian frames 2 无签名 quantitative False
+explicit_VR-UN.dcm JPEG 2000 Image Compression (Lossless Only) frames 1 无签名 quantitative True
+ExplVR_BigEndNoMeta.dcm InvalidDicomError
+ExplVR_LitEndNoMeta.dcm InvalidDicomError
+no_meta.dcm InvalidDicomError
+OT-PAL-8-face.dcm InvalidDicomError
+rtstruct.dcm InvalidDicomError

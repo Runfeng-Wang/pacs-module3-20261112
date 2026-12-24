@@ -1,0 +1,14 @@
+test_01_disc_sorting (__main__.Cases.test_01_disc_sorting) ... ok
+test_02_quantity (__main__.Cases.test_02_quantity) ... ok
+test_03_voilut (__main__.Cases.test_03_voilut) ... ok
+test_04_signatures (__main__.Cases.test_04_signatures) ... ok
+test_05_paths_and_missing (__main__.Cases.test_05_paths_and_missing) ... ok
+test_06_loopback (__main__.Cases.test_06_loopback) ... ok
+test_07_receiver (__main__.Cases.test_07_receiver) ... ok
+test_08_500_and_RLE (__main__.Cases.test_08_500_and_RLE) ... ok
+test_09_time_and_oblique (__main__.Cases.test_09_time_and_oblique) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 11.186s
+
+OK

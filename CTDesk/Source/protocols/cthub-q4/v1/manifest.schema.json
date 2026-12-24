@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cthub.local/protocols/cthub-q4/v1/manifest.schema.json",
+  "title": "CTHUB-Q4 v1 manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "scheme",
+    "scheme_version",
+    "signature_algorithm",
+    "digest_algorithm",
+    "key_id",
+    "profiles",
+    "object",
+    "instance_field_groups",
+    "frames"
+  ],
+  "properties": {
+    "scheme": {"const": "CTHUB-Q4"},
+    "scheme_version": {"const": 1},
+    "signature_algorithm": {"const": "Ed25519"},
+    "digest_algorithm": {"const": "SHA-256"},
+    "key_id": {
+      "type": "string",
+      "pattern": "^ed25519-sha256:[A-Za-z0-9_-]{43}$"
+    },
+    "profiles": {"$ref": "#/$defs/profiles"},
+    "object": {"$ref": "#/$defs/object"},
+    "instance_field_groups": {"$ref": "#/$defs/instanceFieldGroups"},
+    "frames": {
+      "type": "array",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/frame"}
+    }
+  },
+  "$defs": {
+    "uid": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 64,
+      "pattern": "^[0-9]+(?:\\.[0-9]+)+$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "profiles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "json_canonicalization",
+        "pixel_canonicalization",
+        "partition",
+        "protected_fields"
+      ],
+      "properties": {
+        "json_canonicalization": {"const": "RFC8785-JCS"},
+        "pixel_canonicalization": {"const": "CTHUB-STORED-INT32LE-1"},
+        "partition": {"const": "CTHUB-Q4-FLOOR-BR-1"},
+        "protected_fields": {"const": "CTHUB-CT-FIELDS-1"}
+      }
+    },
+    "object": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sop_class_uid",
+        "sop_instance_uid",
+        "study_instance_uid",
+        "series_instance_uid",
+        "rows",
+        "columns",
+        "number_of_frames"
+      ],
+      "properties": {
+        "sop_class_uid": {"$ref": "#/$defs/uid"},
+        "sop_instance_uid": {"$ref": "#/$defs/uid"},
+        "study_instance_uid": {"$ref": "#/$defs/uid"},
+        "series_instance_uid": {"$ref": "#/$defs/uid"},
+        "rows": {"type": "integer", "minimum": 2},
+        "columns": {"type": "integer", "minimum": 2},
+        "number_of_frames": {"type": "integer", "minimum": 1}
+      }
+    },
+    "instanceFieldGroups": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["identity", "pixel_interpretation"],
+      "properties": {
+        "identity": {"$ref": "#/$defs/sha256"},
+        "pixel_interpretation": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "regions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tl", "tr", "bl", "br"],
+      "properties": {
+        "tl": {"$ref": "#/$defs/sha256"},
+        "tr": {"$ref": "#/$defs/sha256"},
+        "bl": {"$ref": "#/$defs/sha256"},
+        "br": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "frameFieldGroups": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["quantification", "geometry", "enhanced_dimensions"],
+      "properties": {
+        "quantification": {"$ref": "#/$defs/sha256"},
+        "geometry": {"$ref": "#/$defs/sha256"},
+        "enhanced_dimensions": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "frame": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frame_no", "regions", "field_groups"],
+      "properties": {
+        "frame_no": {"type": "integer", "minimum": 1},
+        "regions": {"$ref": "#/$defs/regions"},
+        "field_groups": {"$ref": "#/$defs/frameFieldGroups"}
+      }
+    }
+  }
+}

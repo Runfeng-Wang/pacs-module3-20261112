@@ -1,0 +1,33 @@
+STUDY CHEST PHANTOM 20260118 13
+SERIES [('Enhanced CT', 'CHEST', '1'), ('Axial CT', 'CHEST', '12')]
+正在获取 CT 序列与实例清单
+C-STORE 已落盘  1 / 13
+C-STORE 已落盘  2 / 13
+C-STORE 已落盘  3 / 13
+C-STORE 已落盘  4 / 13
+C-STORE 已落盘  5 / 13
+C-STORE 已落盘  6 / 13
+C-STORE 已落盘  7 / 13
+C-STORE 已落盘  8 / 13
+C-STORE 已落盘  9 / 13
+C-STORE 已落盘  10 / 13
+C-STORE 已落盘  11 / 13
+C-STORE 已落盘  12 / 13
+C-STORE 已落盘  13 / 13
+读取与验签  1 / 13
+读取与验签  2 / 13
+读取与验签  3 / 13
+读取与验签  4 / 13
+读取与验签  5 / 13
+读取与验签  6 / 13
+读取与验签  7 / 13
+读取与验签  8 / 13
+读取与验签  9 / 13
+读取与验签  10 / 13
+读取与验签  11 / 13
+读取与验签  12 / 13
+读取与验签  13 / 13
+['IMAGE 清单 13 · C-STORE 目标 CTDESK', 'C-MOVE 1.2.826.0.1.3680043.8.498.15997008254993481049621797482689462776 → 0x0000 · 完成/失败/警告 [1, 0, 0]', 'C-MOVE 1.2.826.0.1.3680043.8.498.94968336669269496963423876832374672008 → 0x0000 · 完成/失败/警告 [12, 0, 0]'] []
+SOP 13 frames 18
+Received transfer syntaxes: ['1.2.840.10008.1.2']
+PASS: Orthanc / two sources / all UIDs, pixels and verdicts match

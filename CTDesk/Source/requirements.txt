@@ -1,0 +1,13 @@
+pydicom==3.0.1
+pynetdicom==3.0.4
+numpy==2.3.5
+cryptography==46.0.5
+PySide6-Essentials==6.9.3
+pylibjpeg==2.1.0
+pylibjpeg-libjpeg==2.5.0
+pylibjpeg-openjpeg==2.6.0
+pyjpegls==1.5.1
+jcs==0.3.0
+jsonschema==4.26.0
+referencing==0.37.0
+Pillow==12.1.1
